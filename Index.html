@@ -1,0 +1,2901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeightSpace — Weight Loss Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f3fc;
+    --surface: rgba(255,255,255,0.62);
+    --surface-hover: rgba(255,255,255,0.85);
+    --border: rgba(139,116,225,0.18);
+    --border-bright: rgba(139,116,225,0.4);
+    --accent: #8b6ce0;
+    --accent2: #d770c4;
+    --accent3: #2bb8d6;
+    --green: #3cb878;
+    --red: #e2607a;
+    --yellow: #d9a72c;
+    --text: #3a3055;
+    --muted: rgba(58,48,85,0.58);
+    --card-shadow: 0 8px 28px rgba(139,116,225,0.14), 0 1px 0 rgba(255,255,255,0.8) inset;
+    --card-shadow-hover: 0 16px 44px rgba(139,116,225,0.22), 0 1px 0 rgba(255,255,255,0.9) inset;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Spatial background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(139,108,224,0.22) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(215,112,196,0.16) 0%, transparent 55%),
+      radial-gradient(ellipse 50% 60% at 60% 30%, rgba(43,184,214,0.12) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.28;
+    pointer-events: none;
+    animation: float 8s ease-in-out infinite;
+    z-index: 0;
+  }
+  .orb1 { width: 400px; height: 400px; background: radial-gradient(circle, #8b6ce0, transparent); top: -100px; left: -100px; animation-delay: 0s; }
+  .orb2 { width: 300px; height: 300px; background: radial-gradient(circle, #d770c4, transparent); bottom: 0; right: -50px; animation-delay: -3s; }
+  .orb3 { width: 200px; height: 200px; background: radial-gradient(circle, #2bb8d6, transparent); top: 50%; left: 50%; animation-delay: -5s; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-30px) scale(1.05); }
+  }
+
+  /* Grid noise texture */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Crect width='60' height='60' fill='none'/%3E%3Cpath d='M0 0h60v60H0z' fill='none' stroke='rgba(90,70,150,0.05)' stroke-width='0.5'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  /* NAV */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    background: rgba(255,255,255,0.55);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: blur(24px);
+    margin-bottom: 32px;
+    box-shadow: 0 4px 20px rgba(139,116,225,0.14), 0 1px 0 rgba(255,255,255,0.8) inset;
+  }
+  .logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 20px; font-weight: 700;
+    background: linear-gradient(135deg, #6b54d6 0%, #8b6ce0 50%, #d770c4 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .logo span { font-weight: 300; opacity: 0.7; }
+  .nav-tabs { display: flex; gap: 4px; background: rgba(139,116,225,0.08); border-radius: 12px; padding: 4px; }
+  .nav-tab {
+    padding: 8px 16px; border-radius: 9px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 500; font-family: 'Inter', sans-serif;
+    color: var(--muted); background: transparent; transition: all 0.2s;
+  }
+  .nav-tab.active {
+    background: rgba(139,108,224,0.18);
+    color: #6b54d6;
+    border: 1px solid rgba(139,108,224,0.4);
+    box-shadow: 0 0 16px rgba(139,108,224,0.2);
+  }
+  .nav-tab:hover:not(.active) { color: var(--text); background: rgba(139,116,225,0.07); }
+
+  .btn-add {
+    padding: 9px 18px; border-radius: 12px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #8b6ce0, #d770c4);
+    color: #fff; font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+    box-shadow: 0 4px 18px rgba(139,108,224,0.35);
+    transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-add:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(139,108,224,0.45); }
+  .btn-add:active { transform: translateY(0); }
+
+  /* TABS CONTENT */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* SPATIAL CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: blur(24px);
+    box-shadow: var(--card-shadow);
+    transition: all 0.3s ease;
+    overflow: hidden;
+    position: relative;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.9), transparent);
+  }
+  .card:hover { box-shadow: var(--card-shadow-hover); border-color: var(--border-bright); }
+  .card-pad { padding: 24px; }
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 1px; color: var(--muted); margin-bottom: 16px;
+  }
+
+  /* HERO STATS ROW */
+  .hero-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: blur(24px);
+    padding: 20px 22px;
+    box-shadow: var(--card-shadow);
+    position: relative; overflow: hidden;
+    transition: all 0.3s ease;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.85), transparent);
+  }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: var(--card-shadow-hover); }
+  .stat-glow {
+    position: absolute; top: -30px; right: -30px;
+    width: 100px; height: 100px; border-radius: 50%;
+    filter: blur(30px); opacity: 0.35;
+  }
+  .stat-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 8px; }
+  .stat-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 32px; font-weight: 700; line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-sub { font-size: 12px; color: var(--muted); }
+  .stat-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    margin-top: 6px;
+  }
+  .badge-green { background: rgba(60,184,120,0.16); color: var(--green); border: 1px solid rgba(60,184,120,0.3); }
+  .badge-red { background: rgba(226,96,122,0.16); color: var(--red); border: 1px solid rgba(226,96,122,0.3); }
+  .badge-yellow { background: rgba(217,167,44,0.16); color: var(--yellow); border: 1px solid rgba(217,167,44,0.3); }
+  .badge-purple { background: rgba(139,108,224,0.16); color: #6b54d6; border: 1px solid rgba(139,108,224,0.3); }
+
+  /* MAIN GRID */
+  .main-grid { display: grid; grid-template-columns: 1fr 380px; gap: 20px; margin-bottom: 20px; }
+  .right-col { display: flex; flex-direction: column; gap: 16px; }
+
+  /* CHART */
+  .chart-wrap { padding: 24px; }
+  .chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .chart-title { font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; }
+  .chart-filters { display: flex; gap: 4px; }
+  .filter-btn {
+    padding: 5px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); font-size: 12px; font-weight: 500;
+    cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s;
+  }
+  .filter-btn.active { background: rgba(139,108,224,0.18); color: #6b54d6; border-color: rgba(139,108,224,0.4); }
+  .filter-btn:hover:not(.active) { background: rgba(139,116,225,0.08); color: var(--text); }
+
+  canvas { width: 100% !important; }
+
+  /* GOAL RING */
+  .goal-ring-wrap { text-align: center; padding: 8px; }
+  .ring-container { position: relative; width: 160px; height: 160px; margin: 0 auto 16px; }
+  .ring-container svg { transform: rotate(-90deg); }
+  .ring-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .ring-pct { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; }
+  .ring-label { font-size: 11px; color: var(--muted); }
+
+  /* BMI GAUGE */
+  .bmi-wrap { padding: 20px; }
+  .bmi-gauge { position: relative; height: 80px; margin: 16px 0 8px; }
+  .bmi-track {
+    height: 10px; border-radius: 6px; margin-top: 20px;
+    background: linear-gradient(90deg, #2bb8d6 0%, #3cb878 25%, #d9a72c 55%, #e8935a 75%, #e2607a 100%);
+    position: relative; box-shadow: 0 0 16px rgba(139,116,225,0.25);
+  }
+  .bmi-needle {
+    position: absolute; top: -8px; width: 3px; height: 26px;
+    background: #3a3055; border-radius: 3px;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.9), 0 2px 6px rgba(58,48,85,0.3);
+    transform: translateX(-50%);
+    transition: left 0.8s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .bmi-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 14px; }
+  .bmi-value { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; text-align: center; }
+  .bmi-cat { text-align: center; font-size: 13px; margin-top: 4px; }
+
+  /* LOG FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1/-1; }
+  label { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.3px; }
+  input, select, textarea {
+    background: rgba(139,116,225,0.06);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(139,108,224,0.55);
+    background: rgba(139,108,224,0.09);
+    box-shadow: 0 0 0 3px rgba(139,108,224,0.14);
+  }
+  input::placeholder { color: rgba(58,48,85,0.35); }
+  select option { background: #ffffff; color: #3a3055; }
+  textarea { resize: vertical; min-height: 70px; }
+  .btn-primary {
+    width: 100%; padding: 12px; border-radius: 14px; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #8b6ce0, #d770c4);
+    color: #fff; font-size: 14px; font-weight: 600; font-family: 'Inter', sans-serif;
+    box-shadow: 0 4px 18px rgba(139,108,224,0.35);
+    transition: all 0.2s; margin-top: 8px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 26px rgba(139,108,224,0.45); }
+  .btn-primary:active { transform: none; }
+  .btn-secondary {
+    padding: 8px 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(139,116,225,0.07); color: var(--text); font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: rgba(139,116,225,0.13); border-color: var(--border-bright); }
+
+  /* LOG LIST */
+  .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 360px; overflow-y: auto; padding-right: 4px; }
+  .log-list::-webkit-scrollbar { width: 4px; }
+  .log-list::-webkit-scrollbar-track { background: transparent; }
+  .log-list::-webkit-scrollbar-thumb { background: rgba(139,108,224,0.35); border-radius: 4px; }
+  .log-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-radius: 12px;
+    background: rgba(139,116,225,0.05);
+    border: 1px solid rgba(139,116,225,0.12);
+    transition: all 0.2s;
+  }
+  .log-item:hover { background: rgba(139,116,225,0.1); border-color: rgba(139,108,224,0.3); }
+  .log-date { font-size: 12px; color: var(--muted); }
+  .log-weight { font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600; }
+  .log-change { font-size: 12px; font-weight: 600; }
+  .pos { color: var(--red); } .neg { color: var(--green); }
+  .log-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(139,116,225,0.08); color: var(--muted); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all 0.2s;
+  }
+  .icon-btn:hover { background: rgba(226,96,122,0.16); color: var(--red); border-color: rgba(226,96,122,0.35); }
+
+  /* NUTRITION */
+  .macro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .macro-card {
+    background: rgba(139,116,225,0.06); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; text-align: center;
+  }
+  .macro-val { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; }
+  .macro-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .macro-bar { height: 4px; border-radius: 2px; margin-top: 8px; background: rgba(139,116,225,0.13); overflow: hidden; }
+  .macro-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+  /* PROGRESS RING MINI */
+  .cal-ring { position: relative; width: 110px; height: 110px; flex-shrink: 0; }
+  .cal-ring svg { transform: rotate(-90deg); }
+  .cal-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .cal-num { font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
+  .cal-lbl { font-size: 9px; color: var(--muted); }
+
+  /* WORKOUT */
+  .workout-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .workout-card {
+    background: rgba(139,116,225,0.06); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px; cursor: pointer; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .workout-card.selected {
+    border-color: rgba(139,108,224,0.5);
+    background: rgba(139,108,224,0.13);
+    box-shadow: 0 0 16px rgba(139,108,224,0.18);
+  }
+  .workout-card:hover:not(.selected) { background: rgba(139,116,225,0.1); }
+  .workout-icon { font-size: 28px; margin-bottom: 8px; }
+  .workout-name { font-size: 13px; font-weight: 600; }
+  .workout-cal { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* WATER TRACKER */
+  .water-track { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .water-cup {
+    width: 40px; height: 52px; border-radius: 4px 4px 8px 8px;
+    border: 2px solid rgba(43,184,214,0.4);
+    cursor: pointer; position: relative; overflow: hidden;
+    transition: all 0.2s; background: rgba(43,184,214,0.08);
+  }
+  .water-cup.filled { border-color: rgba(43,184,214,0.85); }
+  .water-cup.filled::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0;
+    background: linear-gradient(0deg, rgba(43,184,214,0.85), rgba(80,170,220,0.6));
+    animation: fillUp 0.4s ease;
+    height: 100%;
+  }
+  @keyframes fillUp { from { height: 0; } to { height: 100%; } }
+  .water-cup:hover { transform: scale(1.1); }
+
+  /* STREAK */
+  .streak-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .streak-day {
+    aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center;
+    justify-content: center; font-size: 10px; color: var(--muted);
+    background: rgba(139,116,225,0.06); border: 1px solid var(--border);
+  }
+  .streak-day.logged { background: rgba(60,184,120,0.2); border-color: rgba(60,184,120,0.4); color: var(--green); }
+  .streak-day.today { border-color: rgba(139,108,224,0.6); box-shadow: 0 0 10px rgba(139,108,224,0.3); }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(58,48,85,0.35); backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: #fdfbff;
+    border: 1px solid var(--border-bright);
+    border-radius: 24px;
+    padding: 28px;
+    width: 420px; max-width: 95vw;
+    box-shadow: 0 30px 70px rgba(80,60,140,0.25), 0 1px 0 rgba(255,255,255,0.9) inset;
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    position: relative;
+  }
+  .modal-overlay.open .modal { transform: none; }
+  .modal-title { font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; margin-bottom: 20px; }
+  .modal-close {
+    position: absolute; top: 18px; right: 18px; width: 32px; height: 32px;
+    border-radius: 10px; border: 1px solid var(--border); background: rgba(139,116,225,0.08);
+    color: var(--muted); cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .modal-close:hover { background: rgba(226,96,122,0.16); color: var(--red); border-color: rgba(226,96,122,0.35); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+    background: rgba(60,184,120,0.18); border: 1px solid rgba(60,184,120,0.35);
+    backdrop-filter: blur(20px); border-radius: 14px; padding: 12px 20px;
+    color: var(--green); font-size: 14px; font-weight: 500;
+    z-index: 200; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* SETTINGS */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .settings-section { margin-bottom: 24px; }
+  .settings-title { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; }
+  .toggle-info { font-size: 13px; }
+  .toggle-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .toggle {
+    width: 44px; height: 24px; border-radius: 12px; background: rgba(139,116,225,0.15);
+    border: 1px solid var(--border); cursor: pointer; position: relative; transition: all 0.3s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: rgba(139,108,224,0.45); border-color: rgba(139,108,224,0.6); }
+  .toggle::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #ffffff; box-shadow: 0 1px 3px rgba(58,48,85,0.3); transition: all 0.3s;
+  }
+  .toggle.on::after { left: 23px; background: #fff; }
+
+  /* ACHIEVEMENTS */
+  .achievements-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .achievement {
+    background: rgba(139,116,225,0.06); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; text-align: center; transition: all 0.3s;
+  }
+  .achievement.earned {
+    border-color: rgba(217,167,44,0.45); background: rgba(217,167,44,0.12);
+    box-shadow: 0 0 16px rgba(217,167,44,0.15);
+  }
+  .ach-icon { font-size: 32px; margin-bottom: 8px; filter: grayscale(1) opacity(0.35); }
+  .achievement.earned .ach-icon { filter: none; }
+  .ach-name { font-size: 12px; font-weight: 600; }
+  .ach-desc { font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* SECTION SPACING */
+  .section-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .section-solo { margin-bottom: 20px; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 32px; color: var(--muted); font-size: 13px; }
+  .empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.5; }
+
+  /* RANGE SLIDER */
+  input[type=range] {
+    -webkit-appearance: none; padding: 0; background: transparent;
+    border: none; box-shadow: none;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, #8b6ce0 var(--val, 50%), rgba(139,116,225,0.15) var(--val, 50%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 0 2px rgba(139,108,224,0.5), 0 2px 6px rgba(58,48,85,0.25);
+    margin-top: -7px; cursor: pointer;
+  }
+
+  /* BLOOD WORK / HEALTH */
+  .bio-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .bio-card {
+    background: rgba(139,116,225,0.06); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 14px;
+  }
+  .bio-name { font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.3px; }
+  .bio-value { font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; }
+  .bio-date { font-size: 10px; color: var(--muted); margin-top: 6px; }
+  .bio-status {
+    display: inline-flex; padding: 2px 8px; border-radius: 20px;
+    font-size: 10px; font-weight: 600; margin-top: 6px;
+  }
+
+  /* INSIGHTS */
+  .insight-list { display: flex; flex-direction: column; gap: 10px; }
+  .insight-item {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 12px; border-radius: 12px;
+    background: rgba(139,116,225,0.05); border: 1px solid var(--border);
+  }
+  .insight-icon {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .insight-text { font-size: 13px; line-height: 1.5; }
+  .insight-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  /* AUTH / LOGIN */
+  .auth-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .auth-card {
+    position: relative; z-index: 1;
+    background: rgba(255,255,255,0.78);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    backdrop-filter: blur(24px);
+    box-shadow: 0 20px 60px rgba(139,116,225,0.25), 0 1px 0 rgba(255,255,255,0.9) inset;
+    width: 400px; max-width: 100%;
+    padding: 32px 30px;
+  }
+  .auth-logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 26px; font-weight: 700; text-align: center;
+    background: linear-gradient(135deg, #6b54d6 0%, #8b6ce0 50%, #d770c4 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .auth-logo span { font-weight: 300; opacity: 0.7; }
+  .auth-sub { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 6px; margin-bottom: 22px; }
+  .auth-tabs { display: flex; gap: 4px; background: rgba(139,116,225,0.08); border-radius: 12px; padding: 4px; margin-bottom: 20px; }
+  .auth-tab {
+    flex: 1; padding: 9px 0; border-radius: 9px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+    color: var(--muted); background: transparent; transition: all 0.2s;
+  }
+  .auth-tab.active {
+    background: rgba(139,108,224,0.18); color: #6b54d6;
+    border: 1px solid rgba(139,108,224,0.4);
+  }
+  .auth-error {
+    background: rgba(226,96,122,0.12); border: 1px solid rgba(226,96,122,0.3);
+    color: var(--red); font-size: 12.5px; padding: 9px 12px; border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .auth-note { text-align: center; font-size: 11px; color: var(--muted); margin-top: 18px; line-height: 1.5; }
+
+  .user-chip {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(139,116,225,0.08); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 12px; font-size: 12.5px; font-weight: 500;
+    color: var(--text); cursor: pointer; transition: all 0.2s; max-width: 160px;
+  }
+  .user-chip:hover { background: rgba(139,116,225,0.15); border-color: var(--border-bright); }
+  .user-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* QUICK ADD MENU */
+  .add-wrap { position: relative; }
+  .add-menu {
+    position: absolute; top: calc(100% + 8px); right: 0; z-index: 50;
+    background: rgba(255,255,255,0.96); border: 1px solid var(--border);
+    border-radius: 16px; backdrop-filter: blur(24px);
+    box-shadow: 0 16px 40px rgba(139,116,225,0.25), 0 1px 0 rgba(255,255,255,0.9) inset;
+    padding: 8px; width: 200px;
+    opacity: 0; pointer-events: none; transform: translateY(-6px) scale(0.97);
+    transition: all 0.18s ease;
+  }
+  .add-menu.open { opacity: 1; pointer-events: all; transform: none; }
+  .add-menu-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    font-size: 13px; font-weight: 500; color: var(--text);
+    background: transparent; border: none; width: 100%; text-align: left;
+    font-family: 'Inter', sans-serif; transition: all 0.15s;
+  }
+  .add-menu-item:hover { background: rgba(139,116,225,0.1); }
+  .add-menu-icon { font-size: 16px; width: 22px; text-align: center; }
+
+  .btn-logout {
+    width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(226,96,122,0.08); color: var(--red); cursor: pointer;
+    font-size: 15px; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .btn-logout:hover { background: rgba(226,96,122,0.18); border-color: rgba(226,96,122,0.4); }
+
+  /* MOBILE BOTTOM NAV */
+  .bottom-nav {
+    display: none;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+    background: rgba(255,255,255,0.88);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(24px);
+    box-shadow: 0 -4px 20px rgba(139,116,225,0.14);
+    padding: 6px 2px calc(6px + env(safe-area-inset-bottom));
+    justify-content: space-between;
+  }
+  .bn-item {
+    flex: 1; min-width: 0; border: none; background: transparent; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 2px; border-radius: 10px; color: var(--muted);
+    font-family: 'Inter', sans-serif; transition: all 0.15s;
+  }
+  .bn-item.active { color: #6b54d6; background: rgba(139,108,224,0.1); }
+  .bn-icon { font-size: 18px; line-height: 1; }
+  .bn-label { font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+
+  /* MOBILE FLOATING ADD BUTTON */
+  .fab-wrap { display: none; position: fixed; right: 18px; bottom: 78px; z-index: 95; }
+  .fab-add {
+    width: 56px; height: 56px; border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(135deg, #8b6ce0, #d770c4);
+    color: #fff; font-size: 26px; font-weight: 600; line-height: 1;
+    box-shadow: 0 10px 28px rgba(139,108,224,0.45);
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .fab-add:active { transform: scale(0.94); }
+  .fab-menu { right: 0; bottom: calc(100% + 12px); top: auto; width: 210px; }
+
+  /* MOBILE OPTIMIZATION */
+  @media(max-width: 640px) {
+    body { padding-bottom: 0; }
+    .app { padding: 12px 12px 100px; }
+    .nav { padding: 12px 14px; border-radius: 16px; margin-bottom: 16px; flex-wrap: nowrap; }
+    .nav-tabs { display: none; }
+    .add-wrap { display: none; }
+    .bottom-nav { display: flex; }
+    .fab-wrap { display: block; }
+    .logo { font-size: 17px; }
+    .user-chip { max-width: 90px; padding: 6px 10px; font-size: 11.5px; }
+    .btn-logout { width: 32px; height: 32px; font-size: 13px; }
+
+    .hero-grid { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat-card { padding: 14px 14px; border-radius: 16px; }
+    .stat-value { font-size: 24px; }
+    .stat-label { font-size: 9.5px; }
+
+    .main-grid { grid-template-columns: 1fr; gap: 14px; margin-bottom: 14px; }
+    .section-row { grid-template-columns: 1fr; gap: 14px; margin-bottom: 14px; }
+    .card-pad { padding: 16px; }
+    .chart-wrap { padding: 16px; }
+    .chart-header { flex-direction: column; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+    .chart-filters { width: 100%; overflow-x: auto; }
+
+    .form-grid { grid-template-columns: 1fr; gap: 10px; }
+    .settings-grid { grid-template-columns: 1fr; gap: 14px; }
+
+    .macro-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .macro-val { font-size: 18px; }
+    .achievements-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .workout-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .bio-grid { grid-template-columns: repeat(2, 1fr); }
+
+    /* Touch-friendly sizing */
+    input, select, textarea { font-size: 16px; padding: 11px 14px; } /* 16px avoids iOS zoom-on-focus */
+    .btn-primary { padding: 14px; font-size: 15px; }
+    .btn-secondary { padding: 10px 16px; }
+    .icon-btn { width: 34px; height: 34px; }
+    .toggle { width: 48px; height: 26px; }
+    .toggle::after { width: 18px; height: 18px; }
+    .toggle.on::after { left: 25px; }
+    .water-cup { width: 34px; height: 46px; }
+
+    .modal { width: 94vw; padding: 22px 18px; border-radius: 20px; }
+    .modal-title { font-size: 17px; }
+
+    .log-item { padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
+    .log-weight { font-size: 16px; }
+
+    table { display: block; overflow-x: auto; white-space: nowrap; }
+    .toast { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  }
+
+  @media(max-width: 380px) {
+    .auth-card { padding: 26px 20px; }
+    .hero-grid { grid-template-columns: 1fr; }
+    .macro-grid { grid-template-columns: 1fr 1fr; }
+    .achievements-grid { grid-template-columns: 1fr 1fr; }
+    .bn-label { display: none; }
+    .bn-icon { font-size: 20px; }
+  }
+
+  @media(max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr 1fr; }
+    .main-grid { grid-template-columns: 1fr; }
+    .section-row { grid-template-columns: 1fr; }
+    .achievements-grid { grid-template-columns: repeat(2, 1fr); }
+    .workout-grid { grid-template-columns: 1fr 1fr; }
+    .macro-grid { grid-template-columns: 1fr 1fr; }
+    .nav-tabs { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<!-- LOGIN / SIGNUP OVERLAY -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-card">
+    <div class="auth-logo">Weight<span>Space</span></div>
+    <div class="auth-sub">Your personal health & weight tracker</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="authTabLogin" onclick="setAuthMode('login')">Log In</button>
+      <button class="auth-tab" id="authTabSignup" onclick="setAuthMode('signup')">Sign Up</button>
+    </div>
+
+    <div id="authError" class="auth-error" style="display:none"></div>
+
+    <!-- LOGIN FORM -->
+    <div id="authFormLogin">
+      <div class="form-group full" style="margin-bottom:12px">
+        <label>Username</label>
+        <input type="text" id="loginUsername" placeholder="your_username" autocomplete="username">
+      </div>
+      <div class="form-group full" style="margin-bottom:12px">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">Log In →</button>
+    </div>
+
+    <!-- SIGNUP FORM -->
+    <div id="authFormSignup" style="display:none">
+      <div class="form-group full" style="margin-bottom:12px">
+        <label>Full Name</label>
+        <input type="text" id="signupName" placeholder="Jane Doe" autocomplete="name">
+      </div>
+      <div class="form-group full" style="margin-bottom:12px">
+        <label>Username</label>
+        <input type="text" id="signupUsername" placeholder="choose a username" autocomplete="username">
+      </div>
+      <div class="form-group full" style="margin-bottom:12px">
+        <label>Password</label>
+        <input type="password" id="signupPassword" placeholder="min 4 characters" autocomplete="new-password">
+      </div>
+      <div class="form-group full" style="margin-bottom:12px">
+        <label>Confirm Password</label>
+        <input type="password" id="signupPassword2" placeholder="repeat password" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSignup()">
+      </div>
+      <button class="btn-primary" onclick="doSignup()">Create Account →</button>
+    </div>
+
+    <div class="auth-note">🔒 Your data stays on this device — stored locally in this browser, per account.</div>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="logo">Weight<span>Space</span></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="switchTab('dashboard')">Dashboard</button>
+      <button class="nav-tab" onclick="switchTab('log')">Log Weight</button>
+      <button class="nav-tab" onclick="switchTab('nutrition')">Nutrition</button>
+      <button class="nav-tab" onclick="switchTab('workout')">Workout</button>
+      <button class="nav-tab" onclick="switchTab('insights')">Insights</button>
+      <button class="nav-tab" onclick="switchTab('health')">Health</button>
+      <button class="nav-tab" onclick="switchTab('settings')">Settings</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="user-chip" id="navUserChip" onclick="switchTab('settings')" title="Go to Settings">👤 <span id="navUserName">—</span></div>
+      <div class="add-wrap">
+        <button class="btn-add" onclick="toggleAddMenu()">＋ Add ▾</button>
+        <div class="add-menu" id="addMenu">
+          <button class="add-menu-item" onclick="closeAddMenu(); openDailyModal();"><span class="add-menu-icon">📅</span> Daily Update</button>
+          <button class="add-menu-item" onclick="closeAddMenu(); openModal();"><span class="add-menu-icon">⚖️</span> Log Weight</button>
+          <button class="add-menu-item" onclick="closeAddMenu(); goToHealthForm('bt');"><span class="add-menu-icon">🧪</span> Blood Test Result</button>
+          <button class="add-menu-item" onclick="closeAddMenu(); goToHealthForm('bc');"><span class="add-menu-icon">📏</span> Body Composition</button>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="confirmLogout()" title="Log out">⏻</button>
+    </div>
+  </nav>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="bn-item active" onclick="switchTab('dashboard')"><span class="bn-icon">🏠</span><span class="bn-label">Home</span></button>
+    <button class="bn-item" onclick="switchTab('log')"><span class="bn-icon">⚖️</span><span class="bn-label">Log</span></button>
+    <button class="bn-item" onclick="switchTab('nutrition')"><span class="bn-icon">🍽️</span><span class="bn-label">Food</span></button>
+    <button class="bn-item" onclick="switchTab('workout')"><span class="bn-icon">🏋️</span><span class="bn-label">Workout</span></button>
+    <button class="bn-item" onclick="switchTab('insights')"><span class="bn-icon">📊</span><span class="bn-label">Insights</span></button>
+    <button class="bn-item" onclick="switchTab('health')"><span class="bn-icon">🩺</span><span class="bn-label">Health</span></button>
+    <button class="bn-item" onclick="switchTab('settings')"><span class="bn-icon">⚙️</span><span class="bn-label">Settings</span></button>
+  </nav>
+
+  <!-- MOBILE FLOATING ADD BUTTON -->
+  <div class="fab-wrap">
+    <button class="fab-add" onclick="toggleAddMenu()" aria-label="Quick add">＋</button>
+    <div class="add-menu fab-menu" id="addMenuMobile">
+      <button class="add-menu-item" onclick="closeAddMenu(); openDailyModal();"><span class="add-menu-icon">📅</span> Daily Update</button>
+      <button class="add-menu-item" onclick="closeAddMenu(); openModal();"><span class="add-menu-icon">⚖️</span> Log Weight</button>
+      <button class="add-menu-item" onclick="closeAddMenu(); goToHealthForm('bt');"><span class="add-menu-icon">🧪</span> Blood Test Result</button>
+      <button class="add-menu-item" onclick="closeAddMenu(); goToHealthForm('bc');"><span class="add-menu-icon">📏</span> Body Composition</button>
+    </div>
+  </div>
+
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="tab-content active">
+
+    <!-- Hero Stats -->
+    <div class="hero-grid" id="heroGrid">
+      <div class="stat-card">
+        <div class="stat-glow" style="background:radial-gradient(circle,#7c5cfc,transparent)"></div>
+        <div class="stat-label">Current Weight</div>
+        <div class="stat-value" id="statCurrent" style="background:linear-gradient(135deg,#6b54d6,#d770c4);-webkit-background-clip:text;-webkit-text-fill-color:transparent">—</div>
+        <div class="stat-sub">kg</div>
+        <div class="stat-badge badge-purple" id="statBadgeCurrent">No entries yet</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-glow" style="background:radial-gradient(circle,#22d18a,transparent)"></div>
+        <div class="stat-label">Total Lost</div>
+        <div class="stat-value" id="statLost" style="color:var(--green)">0</div>
+        <div class="stat-sub">kg since start</div>
+        <div class="stat-badge badge-green" id="statBadgeLost">Keep going!</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-glow" style="background:radial-gradient(circle,#00d9ff,transparent)"></div>
+        <div class="stat-label">Goal Weight</div>
+        <div class="stat-value" id="statGoal" style="color:var(--accent3)">—</div>
+        <div class="stat-sub">kg target</div>
+        <div class="stat-badge badge-yellow" id="statBadgeGoal">Set in settings</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-glow" style="background:radial-gradient(circle,#ffd84d,transparent)"></div>
+        <div class="stat-label">Streak</div>
+        <div class="stat-value" id="statStreak" style="color:var(--yellow)">0</div>
+        <div class="stat-sub">days logged</div>
+        <div class="stat-badge badge-yellow">🔥 Keep it up</div>
+      </div>
+    </div>
+
+    <!-- Chart + Right Col -->
+    <div class="main-grid">
+      <div class="card">
+        <div class="chart-wrap">
+          <div class="chart-header">
+            <div class="chart-title">Weight Progress</div>
+            <div class="chart-filters">
+              <button class="filter-btn active" onclick="setChartRange(7,this)">1W</button>
+              <button class="filter-btn" onclick="setChartRange(30,this)">1M</button>
+              <button class="filter-btn" onclick="setChartRange(90,this)">3M</button>
+              <button class="filter-btn" onclick="setChartRange(9999,this)">All</button>
+            </div>
+          </div>
+          <canvas id="weightChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="right-col">
+        <!-- Goal Ring -->
+        <div class="card card-pad">
+          <div class="card-title">Goal Progress</div>
+          <div class="goal-ring-wrap">
+            <div class="ring-container">
+              <svg width="160" height="160" viewBox="0 0 160 160">
+                <circle cx="80" cy="80" r="66" fill="none" stroke="rgba(139,116,225,0.16)" stroke-width="14"/>
+                <circle id="goalRing" cx="80" cy="80" r="66" fill="none"
+                  stroke="url(#ringGrad)" stroke-width="14" stroke-linecap="round"
+                  stroke-dasharray="415" stroke-dashoffset="415" style="transition:stroke-dashoffset 1s ease"/>
+                <defs>
+                  <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#7c5cfc"/>
+                    <stop offset="100%" stop-color="#e05aff"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="ring-center">
+                <div class="ring-pct" id="goalPct">0%</div>
+                <div class="ring-label">complete</div>
+              </div>
+            </div>
+            <div style="font-size:13px;color:var(--muted);text-align:center" id="goalRemain">Log your weight to track progress</div>
+          </div>
+        </div>
+        <!-- BMI -->
+        <div class="card card-pad">
+          <div class="card-title">BMI</div>
+          <div class="bmi-value" id="bmiVal">—</div>
+          <div class="bmi-cat" id="bmiCat" style="color:var(--muted)">Enter weight & height</div>
+          <div class="bmi-gauge">
+            <div class="bmi-track">
+              <div class="bmi-needle" id="bmiNeedle" style="left:0%"></div>
+            </div>
+            <div class="bmi-labels">
+              <span>Under</span><span>Normal</span><span>Over</span><span>Obese</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Streak + Water Row -->
+    <div class="section-row">
+      <div class="card card-pad">
+        <div class="card-title">This Week's Streak</div>
+        <div class="streak-grid" id="streakGrid"></div>
+      </div>
+      <div class="card card-pad">
+        <div class="card-title">Water Intake Today</div>
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">
+          <div class="water-track" id="waterCups"></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-size:13px;color:var(--muted)"><span id="waterCount">0</span> / 8 glasses</div>
+          <button class="btn-secondary" onclick="resetWater()">Reset</button>
+        </div>
+        <div style="margin-top:10px;height:4px;border-radius:2px;background:rgba(255,255,255,0.07);overflow:hidden">
+          <div id="waterBar" style="height:100%;border-radius:2px;background:linear-gradient(90deg,#00d9ff,#0080ff);width:0%;transition:width 0.4s ease"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Achievements -->
+    <div class="card card-pad section-solo">
+      <div class="card-title">Achievements</div>
+      <div class="achievements-grid" id="achievementsGrid"></div>
+    </div>
+
+  </div><!-- /dashboard -->
+
+  <!-- LOG WEIGHT TAB -->
+  <div id="tab-log" class="tab-content">
+    <div class="main-grid">
+      <div class="card card-pad">
+        <div class="card-title">Log Entry</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="logDate">
+          </div>
+          <div class="form-group">
+            <label>Weight (kg)</label>
+            <input type="number" id="logWeight" placeholder="e.g. 78.5" step="0.1" min="20" max="300">
+          </div>
+          <div class="form-group">
+            <label>Body Fat % (optional)</label>
+            <input type="number" id="logFat" placeholder="e.g. 22" step="0.1" min="0" max="60">
+          </div>
+          <div class="form-group">
+            <label>Muscle Mass kg (optional)</label>
+            <input type="number" id="logMuscle" placeholder="e.g. 35" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Waist cm (optional)</label>
+            <input type="number" id="logWaist" placeholder="e.g. 88" step="0.5">
+          </div>
+          <div class="form-group">
+            <label>Chest cm (optional)</label>
+            <input type="number" id="logChest" placeholder="e.g. 96" step="0.5">
+          </div>
+          <div class="form-group">
+            <label>Hips cm (optional)</label>
+            <input type="number" id="logHips" placeholder="e.g. 100" step="0.5">
+          </div>
+          <div class="form-group">
+            <label>Mood</label>
+            <select id="logMood">
+              <option value="">Select mood</option>
+              <option value="😄">😄 Great</option>
+              <option value="🙂">🙂 Good</option>
+              <option value="😐">😐 Okay</option>
+              <option value="😔">😔 Tired</option>
+              <option value="😫">😫 Struggling</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Notes</label>
+            <textarea id="logNotes" placeholder="How are you feeling? Any observations?"></textarea>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="saveLog()">Save Entry ✓</button>
+      </div>
+      <div class="card card-pad">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:0">History</div>
+          <button class="btn-secondary" onclick="exportCSV()">↓ Export CSV</button>
+        </div>
+        <div class="log-list" id="logList">
+          <div class="empty"><div class="empty-icon">📊</div>No entries yet.<br>Log your first weight!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NUTRITION TAB -->
+  <div id="tab-nutrition" class="tab-content">
+    <div class="section-row">
+      <div class="card card-pad">
+        <div class="card-title">Today's Calories</div>
+        <div style="display:flex;align-items:center;gap:20px">
+          <div class="cal-ring">
+            <svg width="110" height="110" viewBox="0 0 110 110">
+              <circle cx="55" cy="55" r="44" fill="none" stroke="rgba(139,116,225,0.16)" stroke-width="10"/>
+              <circle id="calRing" cx="55" cy="55" r="44" fill="none"
+                stroke="url(#calGrad)" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="276" stroke-dashoffset="276" style="transition:stroke-dashoffset 0.6s ease"/>
+              <defs>
+                <linearGradient id="calGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffd84d"/>
+                  <stop offset="100%" stop-color="#ff9640"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="cal-center">
+              <div class="cal-num" id="calConsumed">0</div>
+              <div class="cal-lbl">kcal</div>
+            </div>
+          </div>
+          <div style="flex:1">
+            <div style="margin-bottom:10px">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span style="color:var(--muted)">Consumed</span>
+                <span id="calConsumedLabel">0 kcal</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span style="color:var(--muted)">Goal</span>
+                <span id="calGoalLabel">2000 kcal</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:12px">
+                <span style="color:var(--muted)">Remaining</span>
+                <span id="calRemainLabel" style="color:var(--green)">2000 kcal</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card card-pad">
+        <div class="card-title">Log Food</div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Food Item</label>
+            <input type="text" id="foodName" placeholder="e.g. Grilled chicken breast">
+          </div>
+          <div class="form-group">
+            <label>Calories</label>
+            <input type="number" id="foodCal" placeholder="kcal" min="0">
+          </div>
+          <div class="form-group">
+            <label>Protein (g)</label>
+            <input type="number" id="foodProtein" placeholder="g" min="0" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Carbs (g)</label>
+            <input type="number" id="foodCarbs" placeholder="g" min="0" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Fat (g)</label>
+            <input type="number" id="foodFat" placeholder="g" min="0" step="0.1">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addFood()">Add Food</button>
+      </div>
+    </div>
+
+    <div class="card card-pad section-solo">
+      <div class="card-title">Macros</div>
+      <div class="macro-grid">
+        <div class="macro-card">
+          <div class="macro-val" id="macroProtein" style="color:#7c5cfc">0g</div>
+          <div class="macro-label">Protein</div>
+          <div class="macro-bar"><div class="macro-fill" id="barProtein" style="width:0%;background:#7c5cfc"></div></div>
+        </div>
+        <div class="macro-card">
+          <div class="macro-val" id="macroCarbs" style="color:#ffd84d">0g</div>
+          <div class="macro-label">Carbs</div>
+          <div class="macro-bar"><div class="macro-fill" id="barCarbs" style="width:0%;background:#ffd84d"></div></div>
+        </div>
+        <div class="macro-card">
+          <div class="macro-val" id="macroFat" style="color:#ff9640">0g</div>
+          <div class="macro-label">Fat</div>
+          <div class="macro-bar"><div class="macro-fill" id="barFat" style="width:0%;background:#ff9640"></div></div>
+        </div>
+        <div class="macro-card">
+          <div class="macro-val" id="macroFiber" style="color:#22d18a">0g</div>
+          <div class="macro-label">Fiber</div>
+          <div class="macro-bar"><div class="macro-fill" id="barFiber" style="width:0%;background:#22d18a"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad section-solo">
+      <div class="card-title">Today's Food Log</div>
+      <div class="log-list" id="foodList">
+        <div class="empty"><div class="empty-icon">🥗</div>No food logged today.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKOUT TAB -->
+  <div id="tab-workout" class="tab-content">
+    <div class="section-row">
+      <div class="card card-pad">
+        <div class="card-title">Log Workout</div>
+        <div class="workout-grid" id="workoutGrid" style="margin-bottom:16px"></div>
+        <div class="form-grid" style="margin-top:4px">
+          <div class="form-group">
+            <label>Duration (min)</label>
+            <input type="number" id="workoutDur" placeholder="e.g. 45" min="1">
+          </div>
+          <div class="form-group">
+            <label>Intensity</label>
+            <select id="workoutIntensity">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Notes</label>
+            <input type="text" id="workoutNotes" placeholder="e.g. Felt strong today!">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="logWorkout()">Log Workout 💪</button>
+      </div>
+      <div class="card card-pad">
+        <div class="card-title">Weekly Summary</div>
+        <canvas id="workoutChart" height="200"></canvas>
+        <div style="display:flex;gap:16px;margin-top:16px">
+          <div style="flex:1;text-align:center">
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;color:var(--red)" id="totalCalBurned">0</div>
+            <div style="font-size:12px;color:var(--muted)">kcal burned</div>
+          </div>
+          <div style="flex:1;text-align:center">
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;color:var(--accent)" id="totalWorkoutMin">0</div>
+            <div style="font-size:12px;color:var(--muted)">minutes</div>
+          </div>
+          <div style="flex:1;text-align:center">
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;color:var(--green)" id="totalWorkouts">0</div>
+            <div style="font-size:12px;color:var(--muted)">sessions</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card card-pad section-solo">
+      <div class="card-title">Workout History</div>
+      <div class="log-list" id="workoutList">
+        <div class="empty"><div class="empty-icon">🏋️</div>No workouts logged yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS TAB -->
+  <div id="tab-insights" class="tab-content">
+    <div class="section-row">
+      <div class="card card-pad">
+        <div class="card-title">Smart Insights</div>
+        <div class="insight-list" id="insightList"></div>
+      </div>
+      <div class="card card-pad">
+        <div class="card-title">Statistics</div>
+        <div id="statsPanel" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+    </div>
+    <div class="card card-pad section-solo">
+      <div class="card-title">Body Measurements History</div>
+      <canvas id="measureChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- HEALTH TAB -->
+  <div id="tab-health" class="tab-content">
+
+    <div class="section-row">
+      <div class="card card-pad">
+        <div class="card-title">🩺 Full Health Profile</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Date of Birth</label>
+            <input type="date" id="hpDob">
+          </div>
+          <div class="form-group">
+            <label>Blood Group</label>
+            <select id="hpBloodGroup">
+              <option value="">Select</option>
+              <option>A+</option><option>A-</option>
+              <option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option>
+              <option>O+</option><option>O-</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" id="hpPhone" placeholder="e.g. +1 555 123 4567">
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="hpEmail" placeholder="you@example.com">
+          </div>
+          <div class="form-group full">
+            <label>Medical Conditions</label>
+            <textarea id="hpConditions" placeholder="e.g. Hypertension, Type 2 Diabetes..."></textarea>
+          </div>
+          <div class="form-group full">
+            <label>Allergies</label>
+            <textarea id="hpAllergies" placeholder="e.g. Penicillin, Peanuts..."></textarea>
+          </div>
+          <div class="form-group full">
+            <label>Current Medications</label>
+            <textarea id="hpMedications" placeholder="e.g. Metformin 500mg twice daily..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Doctor / Clinic</label>
+            <input type="text" id="hpDoctor" placeholder="Dr. name / clinic">
+          </div>
+          <div class="form-group">
+            <label>Emergency Contact Name</label>
+            <input type="text" id="hpEmergencyName" placeholder="Name">
+          </div>
+          <div class="form-group full">
+            <label>Emergency Contact Phone</label>
+            <input type="tel" id="hpEmergencyPhone" placeholder="+1 555 987 6543">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="saveProfile()">Save Health Profile ✓</button>
+      </div>
+
+      <div class="card card-pad">
+        <div class="card-title">🧬 Latest Blood Work</div>
+        <div class="bio-grid" id="bioSummary">
+          <div class="empty"><div class="empty-icon">🧪</div>No blood test results yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-row">
+      <div class="card card-pad" id="btFormCard">
+        <div class="card-title">Add Blood Test Result</div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Test</label>
+            <select id="btTest" onchange="onTestSelect()"></select>
+          </div>
+          <div class="form-group full" id="btCustomWrap" style="display:none">
+            <label>Custom Test Name</label>
+            <input type="text" id="btCustomName" placeholder="e.g. Vitamin B12, Ferritin, Magnesium...">
+          </div>
+          <div class="form-group">
+            <label>Value</label>
+            <input type="number" id="btValue" step="0.01" placeholder="e.g. 28.5">
+          </div>
+          <div class="form-group">
+            <label>Unit</label>
+            <input type="text" id="btUnit" placeholder="e.g. ng/mL">
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="btDate">
+          </div>
+          <div class="form-group full">
+            <label>Notes (optional)</label>
+            <input type="text" id="btNotes" placeholder="Lab name, fasting status, etc.">
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addBloodTest()">Save Result ✓</button>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Reference ranges shown are general adult values for quick context only — always follow your doctor's or lab's specific range.</div>
+      </div>
+
+      <div class="card card-pad">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:0">Trend</div>
+          <select id="btChartSelect" onchange="renderBioChart(this.value)" style="width:auto;padding:6px 10px;font-size:12px"></select>
+        </div>
+        <canvas id="bioChart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="card card-pad section-solo">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:0">Blood Test History</div>
+        <button class="btn-secondary" onclick="exportBloodworkCSV()">↓ Export CSV</button>
+      </div>
+      <div class="log-list" id="bioHistory" style="max-height:420px">
+        <div class="empty"><div class="empty-icon">🧪</div>No results logged yet.</div>
+      </div>
+    </div>
+
+    <div class="section-row">
+      <div class="card card-pad" id="bcFormCard">
+        <div class="card-title">⚖️ Add Body Composition Reading</div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:14px">From a body composition analyzer (BCA) report — track these alongside your weight logs.</div>
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Date</label>
+            <input type="date" id="bcDate">
+          </div>
+          <div class="form-group"><label>Weight (kg)</label><input type="number" id="bcWeight" step="0.1"></div>
+          <div class="form-group"><label>Fat Mass (kg)</label><input type="number" id="bcFatMass" step="0.1"></div>
+          <div class="form-group"><label>Muscle Mass (kg)</label><input type="number" id="bcMuscleMass" step="0.1"></div>
+          <div class="form-group"><label>Skeletal Muscle (kg)</label><input type="number" id="bcSkeletalMuscle" step="0.1"></div>
+          <div class="form-group"><label>Bone Mass (kg)</label><input type="number" id="bcBoneMass" step="0.1"></div>
+          <div class="form-group"><label>Protein Mass (kg)</label><input type="number" id="bcProteinMass" step="0.1"></div>
+          <div class="form-group"><label>Water Weight (kg)</label><input type="number" id="bcWater" step="0.1"></div>
+          <div class="form-group"><label>Body Fat Rate (%)</label><input type="number" id="bcBodyFatRate" step="0.1"></div>
+          <div class="form-group"><label>BMI (kg/m²)</label><input type="number" id="bcBmi" step="0.1"></div>
+          <div class="form-group"><label>Visceral Fat Grade</label><input type="number" id="bcVisceralFat" step="1"></div>
+          <div class="form-group"><label>Basal Metabolic Rate (kcal)</label><input type="number" id="bcBmr" step="1"></div>
+          <div class="form-group"><label>Subcutaneous Fat (%)</label><input type="number" id="bcSubFat" step="0.1"></div>
+          <div class="form-group"><label>SMI (kg/m²)</label><input type="number" id="bcSmi" step="0.1"></div>
+          <div class="form-group"><label>Body Age</label><input type="number" id="bcBodyAge" step="1"></div>
+          <div class="form-group"><label>WHR (Waist-Hip Ratio)</label><input type="number" id="bcWhr" step="0.01"></div>
+          <div class="form-group"><label>ActiveX / Body Score</label><input type="number" id="bcScore" step="1" max="100"></div>
+          <div class="form-group"><label>ICW (Intracellular Water, kg)</label><input type="number" id="bcIcw" step="0.1"></div>
+          <div class="form-group"><label>ECW (Extracellular Water, kg)</label><input type="number" id="bcEcw" step="0.1"></div>
+          <div class="form-group"><label>Recommended Target Weight (kg)</label><input type="number" id="bcTargetWeight" step="0.1"></div>
+        </div>
+        <button class="btn-primary" onclick="addBodyComp()">Save Body Composition ✓</button>
+      </div>
+
+      <div class="card card-pad">
+        <div class="card-title">Latest Body Composition</div>
+        <div class="bio-grid" id="bcSummary">
+          <div class="empty"><div class="empty-icon">⚖️</div>No body composition readings yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-pad section-solo">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div class="card-title" style="margin-bottom:0">Body Composition History</div>
+        <button class="btn-secondary" onclick="exportBodyCompCSV()">↓ Export CSV</button>
+      </div>
+      <div class="log-list" id="bcHistory" style="max-height:420px">
+        <div class="empty"><div class="empty-icon">⚖️</div>No readings logged yet.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SETTINGS TAB -->
+  <div id="tab-settings" class="tab-content">
+    <div class="settings-grid">
+      <div class="card card-pad">
+        <div class="settings-title">👤 Profile</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Name</label>
+            <input type="text" id="setName" placeholder="Your name">
+          </div>
+          <div class="form-group">
+            <label>Age</label>
+            <input type="number" id="setAge" placeholder="e.g. 28" min="10" max="100">
+          </div>
+          <div class="form-group">
+            <label>Height (cm)</label>
+            <input type="number" id="setHeight" placeholder="e.g. 170" min="100" max="250">
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="setGender">
+              <option value="">Select</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Start Weight (kg)</label>
+            <input type="number" id="setStartWeight" placeholder="e.g. 85" step="0.1">
+          </div>
+          <div class="form-group">
+            <label>Goal Weight (kg)</label>
+            <input type="number" id="setGoalWeight" placeholder="e.g. 70" step="0.1">
+          </div>
+          <div class="form-group full">
+            <label>Weekly Goal</label>
+            <select id="setWeeklyGoal">
+              <option value="0.25">Lose 0.25 kg/week (gentle)</option>
+              <option value="0.5" selected>Lose 0.5 kg/week (recommended)</option>
+              <option value="0.75">Lose 0.75 kg/week</option>
+              <option value="1">Lose 1 kg/week (aggressive)</option>
+              <option value="maintain">Maintain weight</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>Daily Calorie Goal</label>
+            <input type="number" id="setCalGoal" placeholder="e.g. 1800" min="1000" max="5000">
+          </div>
+          <div class="form-group full">
+            <label>Activity Level</label>
+            <select id="setActivity">
+              <option value="sedentary">Sedentary (desk job, no exercise)</option>
+              <option value="light">Lightly active (1-3 days/week)</option>
+              <option value="moderate" selected>Moderately active (3-5 days/week)</option>
+              <option value="very">Very active (6-7 days/week)</option>
+              <option value="extra">Extra active (athlete)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+      </div>
+      <div class="card card-pad">
+        <div class="settings-title">🍽️ Daily Calorie & Macro Targets</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Auto-calculated from your current weight (bw = body weight in kg). Formula: Calories = bw×30 · Protein = bw×2g · Fat = bw×0.7g · Carbs = bw×4g</div>
+        <div class="macro-grid" id="macroGrid">
+          <div class="macro-card">
+            <div class="macro-val" id="targetCal" style="color:#8b6ce0">—</div>
+            <div class="macro-label">Calories</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-val" id="targetProtein" style="color:#3cb878">—</div>
+            <div class="macro-label">Protein (g)</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-val" id="targetFat" style="color:#d9a72c">—</div>
+            <div class="macro-label">Fat (g)</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-val" id="targetCarbs" style="color:#2bb8d6">—</div>
+            <div class="macro-label">Carbs (g)</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin:14px 0" id="macroBasedOn">Add your weight and height to see targets.</div>
+        <button class="btn-secondary" onclick="applyMacroCalories()" style="width:100%">Use this Calorie Goal ✓</button>
+
+        <div class="settings-title" style="margin-top:24px">📏 BMI Snapshot</div>
+        <div class="bmi-value" id="setBmiVal" style="font-size:24px">—</div>
+        <div class="bmi-cat" id="setBmiCat" style="color:var(--muted)">Enter weight & height to calculate</div>
+      </div>
+      <div class="card card-pad">
+        <div class="settings-title">⚙️ Preferences</div>
+        <div class="settings-section">
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div>Daily Reminder</div>
+              <div class="toggle-sub">Remind to log weight each day</div>
+            </div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div>Water Reminder</div>
+              <div class="toggle-sub">Hourly hydration nudge</div>
+            </div>
+            <div class="toggle" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div>Show BMI on Dashboard</div>
+              <div class="toggle-sub">Display BMI card on home</div>
+            </div>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div>Weekly Report</div>
+              <div class="toggle-sub">Summary every Sunday</div>
+            </div>
+            <div class="toggle" onclick="this.classList.toggle('on')"></div>
+          </div>
+        </div>
+        <div class="settings-title" style="margin-top:4px">⚖️ Units</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Weight Unit</label>
+            <select id="setUnit">
+              <option value="kg">Kilograms (kg)</option>
+              <option value="lbs">Pounds (lbs)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Height Unit</label>
+            <select>
+              <option>Centimeters</option>
+              <option>Feet / Inches</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-title" style="margin-top:20px">🔐 Account</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Logged in as <strong id="settingsUserLine" style="color:var(--text)">—</strong></div>
+        <button class="btn-secondary" style="width:100%;margin-bottom:16px" onclick="confirmLogout()">⏻ Log Out</button>
+        <div class="settings-title">🗑️ Data</div>
+        <button class="btn-secondary" style="width:100%;margin-bottom:8px" onclick="exportCSV()">↓ Export All Data (CSV)</button>
+        <button onclick="clearData()" style="width:100%;padding:10px;border-radius:12px;border:1px solid rgba(255,95,126,0.3);background:rgba(255,95,126,0.08);color:var(--red);font-size:13px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;transition:all 0.2s">
+          🗑️ Clear All Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /app -->
+
+<!-- MODAL (Quick Log) -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">Quick Log Weight</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="mDate">
+      </div>
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="mWeight" placeholder="78.5" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Mood</label>
+        <select id="mMood">
+          <option value="">—</option>
+          <option>😄 Great</option><option>🙂 Good</option><option>😐 Okay</option><option>😔 Tired</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Body Fat %</label>
+        <input type="number" id="mFat" placeholder="22" step="0.1">
+      </div>
+    </div>
+    <button class="btn-primary" style="margin-top:8px" onclick="quickSave()">Save ✓</button>
+  </div>
+</div>
+
+<!-- DAILY UPDATE MODAL -->
+<div class="modal-overlay" id="dailyModal">
+  <div class="modal" style="width:460px">
+    <button class="modal-close" onclick="closeDailyModal()">✕</button>
+    <div class="modal-title">📅 Daily Update</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Log everything for today in one go.</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Date</label>
+        <input type="date" id="dDate">
+      </div>
+      <div class="form-group">
+        <label>Weight (kg)</label>
+        <input type="number" id="dWeight" placeholder="78.5" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Body Fat %</label>
+        <input type="number" id="dFat" placeholder="22" step="0.1">
+      </div>
+      <div class="form-group">
+        <label>Mood</label>
+        <select id="dMood">
+          <option value="">—</option>
+          <option>😄 Great</option><option>🙂 Good</option><option>😐 Okay</option><option>😔 Tired</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Water (cups, 0-8)</label>
+        <input type="number" id="dWater" min="0" max="8" placeholder="6">
+      </div>
+      <div class="form-group full">
+        <label>Calories Eaten Today (optional)</label>
+        <input type="number" id="dCalories" placeholder="e.g. 1850">
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <input type="text" id="dNotes" placeholder="How did today go?">
+      </div>
+    </div>
+    <button class="btn-primary" style="margin-top:8px" onclick="saveDailyUpdate()">Save Today's Update ✓</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ Saved successfully</div>
+
+<script>
+// ============ STATE ============
+let state = {
+  logs: [],
+  foods: [],
+  workouts: [],
+  settings: { name:'', height:170, goalWeight:null, startWeight:null, calGoal:2000, unit:'kg' },
+  profile: { dob:'', bloodGroup:'', phone:'', email:'', conditions:'', allergies:'', medications:'', doctor:'', emergencyName:'', emergencyPhone:'' },
+  bloodwork: [],
+  bodycomp: [],
+  water: 0,
+  chartRange: 7
+};
+
+// ============ AUTH ============
+let currentUser = null; // { username, name }
+
+function authKey() { return 'ws_users'; }
+function stateKey(username) { return 'ws_state_' + username; }
+
+function getUsers() {
+  try { return JSON.parse(localStorage.getItem(authKey())) || {}; } catch(e) { return {}; }
+}
+function saveUsers(users) { localStorage.setItem(authKey(), JSON.stringify(users)); }
+
+// Simple client-side hash (SubtleCrypto SHA-256). Note: this app stores everything
+// locally in the browser only — there is no server, so this is suitable for a
+// personal/local multi-profile login, not for protecting sensitive data online.
+async function hashPassword(pw) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pw));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+function setAuthMode(mode) {
+  document.getElementById('authTabLogin').classList.toggle('active', mode === 'login');
+  document.getElementById('authTabSignup').classList.toggle('active', mode === 'signup');
+  document.getElementById('authFormLogin').style.display = mode === 'login' ? 'block' : 'none';
+  document.getElementById('authFormSignup').style.display = mode === 'signup' ? 'block' : 'none';
+  showAuthError('');
+}
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+async function doSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const username = document.getElementById('signupUsername').value.trim().toLowerCase();
+  const pw = document.getElementById('signupPassword').value;
+  const pw2 = document.getElementById('signupPassword2').value;
+
+  if (!name || !username || !pw) { showAuthError('Please fill in all fields.'); return; }
+  if (!/^[a-z0-9_.]{3,20}$/.test(username)) { showAuthError('Username: 3-20 chars, letters/numbers/underscore/dot only.'); return; }
+  if (pw.length < 4) { showAuthError('Password must be at least 4 characters.'); return; }
+  if (pw !== pw2) { showAuthError('Passwords do not match.'); return; }
+
+  const users = getUsers();
+  if (users[username]) { showAuthError('That username is already taken.'); return; }
+
+  users[username] = { name, passwordHash: await hashPassword(pw), createdAt: new Date().toISOString() };
+  saveUsers(users);
+  await loginAs(username, name);
+  showToast(`✓ Welcome, ${name}!`);
+}
+
+async function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+  const pw = document.getElementById('loginPassword').value;
+  if (!username || !pw) { showAuthError('Enter your username and password.'); return; }
+
+  const users = getUsers();
+  const user = users[username];
+  if (!user) { showAuthError('No account found with that username.'); return; }
+  const hash = await hashPassword(pw);
+  if (hash !== user.passwordHash) { showAuthError('Incorrect password.'); return; }
+
+  await loginAs(username, user.name);
+  showToast(`✓ Welcome back, ${user.name}!`);
+}
+
+async function loginAs(username, name) {
+  currentUser = { username, name };
+  localStorage.setItem('ws_session', username);
+  showAuthError('');
+  document.getElementById('authOverlay').style.display = 'none';
+  document.getElementById('appRoot').style.display = 'block';
+  document.getElementById('navUserName').textContent = name || username;
+  const acctLine = document.getElementById('settingsUserLine');
+  if (acctLine) acctLine.textContent = '@' + username;
+  load();
+  buildWorkoutGrid();
+  buildTestSelect();
+  loadSettings();
+  if (!state.settings.name && name) {
+    state.settings.name = name;
+    const nameEl = document.getElementById('setName');
+    if (nameEl) nameEl.value = name;
+    save();
+  }
+  loadProfile();
+  renderAll();
+  renderBloodwork();
+  renderBodyComp();
+  await buildChartJS();
+  renderChart();
+}
+
+function confirmLogout() {
+  if (confirm('Log out of WeightSpace? Your data stays saved on this device for next time.')) logOut();
+}
+function logOut() {
+  localStorage.removeItem('ws_session');
+  currentUser = null;
+  document.getElementById('appRoot').style.display = 'none';
+  document.getElementById('authOverlay').style.display = 'flex';
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+  setAuthMode('login');
+}
+
+function checkSession() {
+  const username = localStorage.getItem('ws_session');
+  if (!username) return false;
+  const users = getUsers();
+  const user = users[username];
+  if (!user) { localStorage.removeItem('ws_session'); return false; }
+  loginAs(username, user.name);
+  return true;
+}
+
+// Load/save current state under the logged-in user's own storage key
+function load() {
+  if (!currentUser) return;
+  const saved = localStorage.getItem(stateKey(currentUser.username));
+  if (saved) { try { state = { ...state, ...JSON.parse(saved) }; } catch(e){} }
+}
+function save() {
+  if (!currentUser) return;
+  localStorage.setItem(stateKey(currentUser.username), JSON.stringify(state));
+}
+
+// ============ CHART ============
+let wChart = null, wkChart = null, mChart = null;
+
+function buildChartJS() {
+  if (window._chartJSLoaded) return;
+  return new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js';
+    s.onload = () => { window._chartJSLoaded = true; res(); };
+    document.head.appendChild(s);
+  });
+}
+
+async function renderChart() {
+  await buildChartJS();
+  const ctx = document.getElementById('weightChart');
+  if (!ctx) return;
+  const logs = getFilteredLogs();
+  const labels = logs.map(l => { const d = new Date(l.date); return (d.getMonth()+1)+'/'+d.getDate(); });
+  const data = logs.map(l => parseFloat(l.weight));
+  const goalW = state.settings.goalWeight;
+
+  if (wChart) wChart.destroy();
+  wChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Weight',
+          data,
+          borderColor: '#8b6ce0',
+          backgroundColor: 'rgba(139,108,224,0.10)',
+          borderWidth: 2.5,
+          pointBackgroundColor: '#8b6ce0',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 5,
+          tension: 0.4,
+          fill: true
+        },
+        goalW ? {
+          label: 'Goal',
+          data: labels.map(() => goalW),
+          borderColor: 'rgba(43,184,214,0.5)',
+          borderWidth: 1.5,
+          borderDash: [6,4],
+          pointRadius: 0,
+          fill: false
+        } : null
+      ].filter(Boolean)
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 600 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(255,255,255,0.97)',
+          borderColor: 'rgba(139,108,224,0.4)',
+          borderWidth: 1,
+          titleColor: '#6b54d6',
+          bodyColor: '#3a3055',
+          callbacks: { label: c => ` ${c.raw} kg` }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(139,116,225,0.10)' }, ticks: { color: 'rgba(58,48,85,0.55)', font:{size:11} } },
+        y: { grid: { color: 'rgba(139,116,225,0.10)' }, ticks: { color: 'rgba(58,48,85,0.55)', font:{size:11}, callback: v => v+' kg' }, beginAtZero: false }
+      }
+    }
+  });
+}
+
+async function renderWorkoutChart() {
+  await buildChartJS();
+  const ctx = document.getElementById('workoutChart');
+  if (!ctx) return;
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const today = new Date().getDay();
+  const weekStart = new Date(); weekStart.setDate(weekStart.getDate() - ((today+6)%7));
+  const data = days.map((_, i) => {
+    const d = new Date(weekStart); d.setDate(d.getDate() + i);
+    const ds = d.toISOString().split('T')[0];
+    return state.workouts.filter(w => w.date === ds).reduce((s,w) => s + (w.calBurned||0), 0);
+  });
+  if (wkChart) wkChart.destroy();
+  wkChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: days,
+      datasets: [{ label: 'kcal', data, backgroundColor: 'rgba(124,92,252,0.4)', borderColor: '#8b6ce0', borderWidth: 1.5, borderRadius: 8 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(255,255,255,0.97)', borderColor: 'rgba(139,108,224,0.4)', borderWidth: 1, bodyColor: '#3a3055' } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: 'rgba(58,48,85,0.55)', font:{size:11} } },
+        y: { grid: { color: 'rgba(139,116,225,0.10)' }, ticks: { color: 'rgba(58,48,85,0.55)', font:{size:11} }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+async function renderMeasureChart() {
+  await buildChartJS();
+  const ctx = document.getElementById('measureChart');
+  if (!ctx) return;
+  const logs = state.logs.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const labels = logs.map(l => { const d = new Date(l.date); return (d.getMonth()+1)+'/'+d.getDate(); });
+  const ds = [
+    { label:'Waist', data: logs.map(l=>l.waist||null), borderColor:'#d770c4', fill:false, tension:0.4, pointRadius:4 },
+    { label:'Chest', data: logs.map(l=>l.chest||null), borderColor:'#2bb8d6', fill:false, tension:0.4, pointRadius:4 },
+    { label:'Hips', data: logs.map(l=>l.hips||null), borderColor:'#3cb878', fill:false, tension:0.4, pointRadius:4 }
+  ].filter(d => d.data.some(v=>v));
+  if (mChart) mChart.destroy();
+  if (!ds.length) return;
+  mChart = new Chart(ctx, {
+    type:'line', data:{ labels, datasets: ds },
+    options: {
+      responsive:true,
+      plugins: { legend:{ labels:{ color:'rgba(58,48,85,0.65)', font:{size:12} } }, tooltip:{ backgroundColor:'rgba(255,255,255,0.97)', borderColor:'rgba(139,108,224,0.4)', borderWidth:1, bodyColor:'#3a3055' } },
+      scales: {
+        x:{ grid:{color:'rgba(139,116,225,0.10)'}, ticks:{color:'rgba(58,48,85,0.55)',font:{size:11}} },
+        y:{ grid:{color:'rgba(139,116,225,0.10)'}, ticks:{color:'rgba(58,48,85,0.55)',font:{size:11},callback:v=>v+' cm'}, beginAtZero:false }
+      }
+    }
+  });
+}
+
+function getFilteredLogs() {
+  const logs = state.logs.slice().sort((a,b) => a.date.localeCompare(b.date));
+  if (state.chartRange >= 9999) return logs;
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - state.chartRange);
+  return logs.filter(l => new Date(l.date) >= cutoff);
+}
+
+function setChartRange(r, btn) {
+  state.chartRange = r;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderChart();
+}
+
+// ============ STATS ============
+function updateDashboard() {
+  const logs = state.logs.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const cur = logs[logs.length-1];
+  const s = state.settings;
+
+  // current weight
+  document.getElementById('statCurrent').textContent = cur ? cur.weight : '—';
+  document.getElementById('statBadgeCurrent').textContent = cur ? new Date(cur.date).toLocaleDateString('en',{month:'short',day:'numeric'}) : 'No entries yet';
+
+  // total lost
+  const start = s.startWeight || (logs[0] && logs[0].weight) || null;
+  const lost = start && cur ? Math.max(0, parseFloat(start) - parseFloat(cur.weight)) : 0;
+  document.getElementById('statLost').textContent = lost.toFixed(1);
+  document.getElementById('statBadgeLost').textContent = lost > 0 ? `🎉 ${lost.toFixed(1)} kg gone!` : 'Keep going!';
+
+  // goal
+  document.getElementById('statGoal').textContent = s.goalWeight || '—';
+  if (s.goalWeight && cur) {
+    const rem = Math.max(0, parseFloat(cur.weight) - parseFloat(s.goalWeight));
+    document.getElementById('statBadgeGoal').textContent = rem > 0 ? `${rem.toFixed(1)} kg to go` : '🏆 Goal reached!';
+  }
+
+  // streak
+  const streak = calcStreak();
+  document.getElementById('statStreak').textContent = streak;
+
+  // goal ring
+  if (s.startWeight && s.goalWeight && cur) {
+    const total = parseFloat(s.startWeight) - parseFloat(s.goalWeight);
+    const done = parseFloat(s.startWeight) - parseFloat(cur.weight);
+    const pct = Math.min(100, Math.max(0, total > 0 ? (done/total)*100 : 0));
+    document.getElementById('goalPct').textContent = Math.round(pct) + '%';
+    document.getElementById('goalRing').style.strokeDashoffset = 415 - (415 * pct / 100);
+    const rem2 = Math.max(0, parseFloat(cur.weight) - parseFloat(s.goalWeight));
+    document.getElementById('goalRemain').textContent = rem2 > 0 ? `${rem2.toFixed(1)} kg remaining to goal` : '🏆 Goal reached!';
+  }
+
+  // BMI
+  if (s.height && cur) {
+    const h = parseFloat(s.height)/100;
+    const bmi = (parseFloat(cur.weight) / (h*h)).toFixed(1);
+    document.getElementById('bmiVal').textContent = bmi;
+    const b = parseFloat(bmi);
+    let cat='', col='';
+    if (b < 18.5) { cat='Underweight'; col='#2bb8d6'; }
+    else if (b < 25) { cat='Normal Weight'; col='#3cb878'; }
+    else if (b < 30) { cat='Overweight'; col='#d9a72c'; }
+    else { cat='Obese'; col='#e2607a'; }
+    document.getElementById('bmiCat').textContent = cat;
+    document.getElementById('bmiCat').style.color = col;
+    // Needle: 15=0%, 40=100%
+    const pctN = Math.min(100, Math.max(0, ((b-15)/25)*100));
+    document.getElementById('bmiNeedle').style.left = pctN + '%';
+  }
+
+  // Macro & Calorie targets (bw x 30/2/0.7/4)
+  computeMacros(cur);
+
+  // streak grid
+  buildStreakGrid();
+
+  // achievements
+  buildAchievements(logs, lost, streak);
+
+  // insights
+  buildInsights(logs, lost, streak);
+
+  // stats
+  buildStats(logs);
+}
+
+function calcStreak() {
+  const dates = new Set(state.logs.map(l => l.date));
+  let streak = 0, d = new Date();
+  while (true) {
+    const s = d.toISOString().split('T')[0];
+    if (dates.has(s)) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+
+function buildStreakGrid() {
+  const g = document.getElementById('streakGrid');
+  g.innerHTML = '';
+  const dates = new Set(state.logs.map(l => l.date));
+  const today = new Date();
+  const days = ['S','M','T','W','T','F','S'];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    const isToday = i === 0;
+    const logged = dates.has(ds);
+    const el = document.createElement('div');
+    el.className = 'streak-day' + (logged?' logged':'') + (isToday?' today':'');
+    el.textContent = days[d.getDay()];
+    el.title = ds;
+    g.appendChild(el);
+  }
+}
+
+// ============ WATER ============
+function buildWaterCups() {
+  const c = document.getElementById('waterCups');
+  c.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const cup = document.createElement('div');
+    cup.className = 'water-cup' + (i < state.water ? ' filled' : '');
+    cup.title = 'Glass ' + (i+1);
+    cup.onclick = () => toggleWater(i);
+    c.appendChild(cup);
+  }
+  document.getElementById('waterCount').textContent = state.water;
+  document.getElementById('waterBar').style.width = (state.water/8*100)+'%';
+}
+function toggleWater(i) {
+  state.water = (i < state.water) ? i : i+1;
+  save(); buildWaterCups();
+}
+function resetWater() { state.water = 0; save(); buildWaterCups(); }
+
+// ============ ACHIEVEMENTS ============
+const ACHIEVEMENTS = [
+  { id:'first', icon:'🎯', name:'First Step', desc:'Log your first weight', check: (l,lost,s) => l.length >= 1 },
+  { id:'w7', icon:'🔥', name:'Week Warrior', desc:'7 day streak', check: (l,lost,s) => s >= 7 },
+  { id:'w30', icon:'💪', name:'Month Master', desc:'30 day streak', check: (l,lost,s) => s >= 30 },
+  { id:'l1', icon:'⚡', name:'First Kilo', desc:'Lost 1 kg', check: (l,lost) => lost >= 1 },
+  { id:'l5', icon:'🏅', name:'5 KG Down', desc:'Lost 5 kg', check: (l,lost) => lost >= 5 },
+  { id:'l10', icon:'🏆', name:'10 KG Club', desc:'Lost 10 kg', check: (l,lost) => lost >= 10 },
+  { id:'l25', icon:'👑', name:'Legend', desc:'Lost 25 kg', check: (l,lost) => lost >= 25 },
+  { id:'goal', icon:'🎉', name:'Goal Reached', desc:'Hit your target weight', check: (l,lost,s,st) => {
+    if(!st.goalWeight || !st.startWeight || !l.length) return false;
+    return parseFloat(l[l.length-1].weight) <= parseFloat(st.goalWeight);
+  }}
+];
+function buildAchievements(logs, lost, streak) {
+  const g = document.getElementById('achievementsGrid');
+  g.innerHTML = '';
+  ACHIEVEMENTS.forEach(a => {
+    const earned = a.check(logs, lost, streak, state.settings);
+    const el = document.createElement('div');
+    el.className = 'achievement' + (earned?' earned':'');
+    el.innerHTML = `<div class="ach-icon">${a.icon}</div><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div>`;
+    g.appendChild(el);
+  });
+}
+
+// ============ LOG ============
+function saveLog() {
+  const date = document.getElementById('logDate').value;
+  const weight = parseFloat(document.getElementById('logWeight').value);
+  if (!date || isNaN(weight)) { showToast('Please enter date and weight!', '#e2607a'); return; }
+  const entry = {
+    date, weight,
+    fat: document.getElementById('logFat').value || null,
+    muscle: document.getElementById('logMuscle').value || null,
+    waist: document.getElementById('logWaist').value || null,
+    chest: document.getElementById('logChest').value || null,
+    hips: document.getElementById('logHips').value || null,
+    mood: document.getElementById('logMood').value || null,
+    notes: document.getElementById('logNotes').value || null
+  };
+  const idx = state.logs.findIndex(l => l.date === date);
+  if (idx >= 0) state.logs[idx] = entry; else state.logs.push(entry);
+  save(); renderAll(); showToast('✓ Weight logged!');
+  // clear fields
+  ['logWeight','logFat','logMuscle','logWaist','logChest','logHips','logNotes'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('logMood').value='';
+}
+
+function renderLogList() {
+  const list = document.getElementById('logList');
+  const logs = state.logs.slice().sort((a,b) => b.date.localeCompare(a.date));
+  if (!logs.length) { list.innerHTML = '<div class="empty"><div class="empty-icon">📊</div>No entries yet.</div>'; return; }
+  list.innerHTML = '';
+  logs.forEach((l, i) => {
+    const prev = logs[i+1];
+    const diff = prev ? (parseFloat(l.weight) - parseFloat(prev.weight)) : 0;
+    const diffStr = diff !== 0 ? (diff > 0 ? `+${diff.toFixed(1)}` : diff.toFixed(1)) : '';
+    const diffClass = diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '');
+    const el = document.createElement('div');
+    el.className = 'log-item';
+    el.innerHTML = `
+      <div>
+        <div class="log-date">${new Date(l.date).toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric'})}</div>
+        ${l.mood ? `<div style="font-size:18px;margin-top:2px">${l.mood.split(' ')[0]}</div>` : ''}
+      </div>
+      <div style="text-align:center">
+        <div class="log-weight">${l.weight} kg</div>
+        ${diffStr ? `<div class="log-change ${diffClass}">${diffStr} kg</div>` : ''}
+      </div>
+      <div style="text-align:right;font-size:11px;color:var(--muted)">
+        ${l.waist ? `👗${l.waist}cm ` : ''}${l.fat ? `💧${l.fat}%` : ''}
+      </div>
+      <div class="log-actions">
+        <button class="icon-btn" onclick="deleteLog('${l.date}')" title="Delete">🗑</button>
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+function deleteLog(date) {
+  state.logs = state.logs.filter(l => l.date !== date);
+  save(); renderAll(); showToast('Entry deleted', '#e8935a');
+}
+
+// ============ NUTRITION ============
+function addFood() {
+  const name = document.getElementById('foodName').value;
+  const cal = parseFloat(document.getElementById('foodCal').value);
+  if (!name || isNaN(cal)) { showToast('Enter food name and calories!', '#e2607a'); return; }
+  const today = new Date().toISOString().split('T')[0];
+  state.foods.push({
+    date: today, name, cal,
+    protein: parseFloat(document.getElementById('foodProtein').value)||0,
+    carbs: parseFloat(document.getElementById('foodCarbs').value)||0,
+    fat: parseFloat(document.getElementById('foodFat').value)||0,
+    fiber: 0
+  });
+  save(); renderNutrition(); showToast('✓ Food added!');
+  ['foodName','foodCal','foodProtein','foodCarbs','foodFat'].forEach(id=>document.getElementById(id).value='');
+}
+
+function renderNutrition() {
+  const today = new Date().toISOString().split('T')[0];
+  const foods = state.foods.filter(f => f.date === today);
+  const totals = foods.reduce((a,f) => ({ cal:a.cal+f.cal, protein:a.protein+f.protein, carbs:a.carbs+f.carbs, fat:a.fat+f.fat }), {cal:0,protein:0,carbs:0,fat:0});
+  const goal = state.settings.calGoal || 2000;
+
+  // Update ring
+  const pct = Math.min(1, totals.cal / goal);
+  const ring = document.getElementById('calRing');
+  if (ring) ring.style.strokeDashoffset = 276 - (276 * pct);
+  const el = (id, v) => { const e = document.getElementById(id); if(e) e.textContent = v; };
+  el('calConsumed', Math.round(totals.cal));
+  el('calConsumedLabel', Math.round(totals.cal)+' kcal');
+  el('calGoalLabel', goal+' kcal');
+  el('calRemainLabel', Math.max(0,goal-totals.cal)+' kcal');
+  document.getElementById('calRemainLabel').style.color = totals.cal > goal ? 'var(--red)' : 'var(--green)';
+
+  // macros
+  el('macroProtein', totals.protein.toFixed(0)+'g');
+  el('macroCarbs', totals.carbs.toFixed(0)+'g');
+  el('macroFat', totals.fat.toFixed(0)+'g');
+  el('macroFiber', '0g');
+  const maxP = 200, maxC = 300, maxF = 80;
+  document.getElementById('barProtein').style.width = Math.min(100,(totals.protein/maxP)*100)+'%';
+  document.getElementById('barCarbs').style.width = Math.min(100,(totals.carbs/maxC)*100)+'%';
+  document.getElementById('barFat').style.width = Math.min(100,(totals.fat/maxF)*100)+'%';
+
+  // food list
+  const list = document.getElementById('foodList');
+  if (!foods.length) { list.innerHTML='<div class="empty"><div class="empty-icon">🥗</div>No food logged today.</div>'; return; }
+  list.innerHTML = '';
+  foods.forEach((f,i) => {
+    const el2 = document.createElement('div');
+    el2.className = 'log-item';
+    el2.innerHTML = `<div><div style="font-size:14px;font-weight:500">${f.name}</div><div style="font-size:11px;color:var(--muted)">P:${f.protein}g C:${f.carbs}g F:${f.fat}g</div></div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;color:var(--yellow)">${f.cal}</div>
+      <div class="log-actions"><button class="icon-btn" onclick="deleteFood(${i})">🗑</button></div>`;
+    list.appendChild(el2);
+  });
+}
+
+function deleteFood(i) {
+  const today = new Date().toISOString().split('T')[0];
+  const todayFoods = state.foods.filter(f=>f.date===today);
+  todayFoods.splice(i,1);
+  state.foods = [...state.foods.filter(f=>f.date!==today), ...todayFoods];
+  save(); renderNutrition();
+}
+
+// ============ WORKOUT ============
+const WORKOUTS = [
+  { id:'run', name:'Running', icon:'🏃', cal: 9 },
+  { id:'cycle', name:'Cycling', icon:'🚴', cal: 7 },
+  { id:'swim', name:'Swimming', icon:'🏊', cal: 8 },
+  { id:'lift', name:'Weight Training', icon:'🏋️', cal: 6 },
+  { id:'yoga', name:'Yoga', icon:'🧘', cal: 4 },
+  { id:'hiit', name:'HIIT', icon:'⚡', cal: 12 },
+  { id:'walk', name:'Walking', icon:'🚶', cal: 4 },
+  { id:'jump', name:'Jump Rope', icon:'🤸', cal: 11 },
+  { id:'box', name:'Boxing', icon:'🥊', cal: 10 }
+];
+let selectedWorkout = null;
+
+function buildWorkoutGrid() {
+  const g = document.getElementById('workoutGrid');
+  g.innerHTML = '';
+  WORKOUTS.forEach(w => {
+    const el = document.createElement('div');
+    el.className = 'workout-card' + (selectedWorkout===w.id?' selected':'');
+    el.innerHTML = `<div class="workout-icon">${w.icon}</div><div class="workout-name">${w.name}</div><div class="workout-cal">~${w.cal} kcal/min</div>`;
+    el.onclick = () => { selectedWorkout = w.id; buildWorkoutGrid(); };
+    g.appendChild(el);
+  });
+}
+
+function logWorkout() {
+  if (!selectedWorkout) { showToast('Select a workout type!', '#e2607a'); return; }
+  const dur = parseInt(document.getElementById('workoutDur').value);
+  if (!dur) { showToast('Enter duration!', '#e2607a'); return; }
+  const w = WORKOUTS.find(x => x.id===selectedWorkout);
+  const intensity = document.getElementById('workoutIntensity').value;
+  const mult = { low:0.7, medium:1, high:1.3 }[intensity];
+  const calBurned = Math.round(dur * w.cal * mult);
+  state.workouts.push({
+    date: new Date().toISOString().split('T')[0],
+    type: w.id, name: w.name, icon: w.icon,
+    duration: dur, calBurned,
+    intensity,
+    notes: document.getElementById('workoutNotes').value
+  });
+  save(); renderWorkouts(); renderWorkoutChart(); showToast(`✓ ${calBurned} kcal burned!`);
+  document.getElementById('workoutDur').value='';
+  document.getElementById('workoutNotes').value='';
+}
+
+function renderWorkouts() {
+  const list = document.getElementById('workoutList');
+  const wks = state.workouts.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if (!wks.length) { list.innerHTML='<div class="empty"><div class="empty-icon">🏋️</div>No workouts logged yet.</div>'; return; }
+  list.innerHTML='';
+  let total={cal:0,min:0,count:0};
+  wks.forEach(w => {
+    total.cal+=w.calBurned; total.min+=w.duration; total.count++;
+    const el=document.createElement('div'); el.className='log-item';
+    el.innerHTML=`<div style="font-size:28px">${w.icon}</div>
+      <div><div style="font-size:14px;font-weight:600">${w.name}</div>
+      <div style="font-size:11px;color:var(--muted)">${new Date(w.date).toLocaleDateString('en',{month:'short',day:'numeric'})} · ${w.duration} min · ${w.intensity}</div></div>
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:600;color:var(--red)">${w.calBurned} kcal</div>
+      <div class="log-actions"><button class="icon-btn" onclick="deleteWorkout(${state.workouts.indexOf(w)})">🗑</button></div>`;
+    list.appendChild(el);
+  });
+  document.getElementById('totalCalBurned').textContent = total.cal;
+  document.getElementById('totalWorkoutMin').textContent = total.min;
+  document.getElementById('totalWorkouts').textContent = total.count;
+}
+
+function deleteWorkout(i) {
+  state.workouts.splice(i,1);
+  save(); renderWorkouts(); renderWorkoutChart();
+}
+
+// ============ HEALTH PROFILE ============
+function loadProfile() {
+  const p = state.profile || {};
+  const map = { hpDob:'dob', hpBloodGroup:'bloodGroup', hpPhone:'phone', hpEmail:'email', hpConditions:'conditions', hpAllergies:'allergies', hpMedications:'medications', hpDoctor:'doctor', hpEmergencyName:'emergencyName', hpEmergencyPhone:'emergencyPhone' };
+  Object.entries(map).forEach(([id,key]) => { const el = document.getElementById(id); if (el) el.value = p[key] || ''; });
+}
+function saveProfile() {
+  state.profile = {
+    dob: document.getElementById('hpDob').value,
+    bloodGroup: document.getElementById('hpBloodGroup').value,
+    phone: document.getElementById('hpPhone').value,
+    email: document.getElementById('hpEmail').value,
+    conditions: document.getElementById('hpConditions').value,
+    allergies: document.getElementById('hpAllergies').value,
+    medications: document.getElementById('hpMedications').value,
+    doctor: document.getElementById('hpDoctor').value,
+    emergencyName: document.getElementById('hpEmergencyName').value,
+    emergencyPhone: document.getElementById('hpEmergencyPhone').value
+  };
+  save(); showToast('✓ Health profile saved!');
+}
+
+// ============ BLOOD WORK / TESTS ============
+// General adult reference ranges for quick context only — not medical advice.
+const BIOMARKERS = {
+  // Basic Health Check — CBC
+  hemoglobin:  { name:'Hemoglobin',          unit:'g/dL',   low:12,   high:16.5, group:'Complete Blood Count (CBC)' },
+  hematocrit:  { name:'Hematocrit (PCV)',    unit:'%',      low:36,   high:50,   group:'Complete Blood Count (CBC)' },
+  rbc:         { name:'RBC Count',           unit:'mil/µL', low:4.2,  high:5.9,  group:'Complete Blood Count (CBC)' },
+  wbc:         { name:'WBC Count',           unit:'/µL',    low:4000, high:11000,group:'Complete Blood Count (CBC)' },
+  platelets:   { name:'Platelet Count',      unit:'/µL',    low:150000,high:450000,group:'Complete Blood Count (CBC)' },
+
+  // Basic Health Check — Sugar
+  glucose:     { name:'Fasting Blood Sugar', unit:'mg/dL',  low:70,   high:99,   group:'Blood Sugar' },
+  hba1c:       { name:'HbA1c',               unit:'%',      low:4,    high:5.6,  group:'Blood Sugar' },
+
+  // Basic Health Check — Lipid Profile
+  cholTotal:   { name:'Total Cholesterol',   unit:'mg/dL',  low:0,    high:200,  group:'Lipid Profile' },
+  hdl:         { name:'HDL Cholesterol',     unit:'mg/dL',  low:40,   high:200,  group:'Lipid Profile' },
+  ldl:         { name:'LDL Cholesterol',     unit:'mg/dL',  low:0,    high:100,  group:'Lipid Profile' },
+  vldl:        { name:'VLDL Cholesterol',    unit:'mg/dL',  low:2,    high:30,   group:'Lipid Profile' },
+  triglyceride:{ name:'Triglycerides',       unit:'mg/dL',  low:0,    high:150,  group:'Lipid Profile' },
+
+  // Liver Function Test (LFT)
+  alt:         { name:'ALT (SGPT)',          unit:'U/L',    low:7,    high:56,   group:'Liver Function (LFT)' },
+  ast:         { name:'AST (SGOT)',          unit:'U/L',    low:10,   high:40,   group:'Liver Function (LFT)' },
+  alp:         { name:'ALP',                 unit:'U/L',    low:44,   high:147,  group:'Liver Function (LFT)' },
+  bilirubin:   { name:'Total Bilirubin',     unit:'mg/dL',  low:0.1,  high:1.2,  group:'Liver Function (LFT)' },
+  albumin:     { name:'Albumin',             unit:'g/dL',   low:3.4,  high:5.4,  group:'Liver Function (LFT)' },
+  totalProtein:{ name:'Total Protein',       unit:'g/dL',   low:6.0,  high:8.3,  group:'Liver Function (LFT)' },
+
+  // Kidney Function Test (KFT)
+  creatinine:  { name:'Creatinine',          unit:'mg/dL',  low:0.6,  high:1.3,  group:'Kidney Function (KFT)' },
+  urea:        { name:'Blood Urea (BUN)',    unit:'mg/dL',  low:7,    high:20,   group:'Kidney Function (KFT)' },
+  uricAcid:    { name:'Uric Acid',           unit:'mg/dL',  low:3.5,  high:7.2,  group:'Kidney Function (KFT)' },
+  egfr:        { name:'eGFR',                unit:'mL/min', low:90,   high:120,  group:'Kidney Function (KFT)' },
+  sodium:      { name:'Sodium',              unit:'mEq/L',  low:135,  high:145,  group:'Kidney Function (KFT)' },
+  potassium:   { name:'Potassium',           unit:'mEq/L',  low:3.5,  high:5.1,  group:'Kidney Function (KFT)' },
+
+  // Thyroid Profile
+  tsh:         { name:'TSH',                 unit:'mIU/L',  low:0.4,  high:4.0,  group:'Thyroid Profile' },
+  t3:          { name:'T3 (Triiodothyronine)',unit:'ng/dL', low:80,   high:200,  group:'Thyroid Profile' },
+  t4:          { name:'T4 (Thyroxine)',      unit:'µg/dL',  low:5.1,  high:14.1, group:'Thyroid Profile' },
+
+  // Hormonal & Deficiency Check
+  vitd:        { name:'Vitamin D',           unit:'ng/mL',  low:30,   high:100,  group:'Hormonal & Deficiency' },
+  vitb12:      { name:'Vitamin B12',         unit:'pg/mL',  low:200,  high:900,  group:'Hormonal & Deficiency' },
+  testosterone:{ name:'Serum Testosterone',  unit:'ng/dL',  low:264,  high:916,  group:'Hormonal & Deficiency' },
+  cortisol:    { name:'Serum Cortisol',      unit:'µg/dL',  low:6.2,  high:19.4, group:'Hormonal & Deficiency' },
+  ferritin:    { name:'Serum Ferritin',      unit:'ng/mL',  low:20,   high:250,  group:'Hormonal & Deficiency' },
+  iron:        { name:'Iron',                unit:'mcg/dL', low:60,   high:170,  group:'Hormonal & Deficiency' },
+  calcium:     { name:'Calcium',             unit:'mg/dL',  low:8.5,  high:10.5, group:'Hormonal & Deficiency' },
+  crp:         { name:'CRP',                 unit:'mg/L',   low:0,    high:3,    group:'Other Markers' },
+
+  other:       { name:'Other (type below)',  unit:'',       low:null, high:null, group:'Custom' }
+};
+
+function buildTestSelect() {
+  const sel = document.getElementById('btTest');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const groups = {};
+  Object.entries(BIOMARKERS).forEach(([key, b]) => {
+    const g = b.group || 'Other';
+    (groups[g] = groups[g] || []).push([key, b]);
+  });
+  Object.entries(groups).forEach(([groupName, entries]) => {
+    const og = document.createElement('optgroup');
+    og.label = groupName;
+    entries.forEach(([key, b]) => {
+      const opt = document.createElement('option');
+      opt.value = key; opt.textContent = b.name;
+      og.appendChild(opt);
+    });
+    sel.appendChild(og);
+  });
+  onTestSelect();
+}
+function onTestSelect() {
+  const key = document.getElementById('btTest').value;
+  const b = BIOMARKERS[key];
+  document.getElementById('btCustomWrap').style.display = key === 'other' ? 'flex' : 'none';
+  document.getElementById('btUnit').value = b ? b.unit : '';
+}
+
+function groupKey(e) { return e.test === 'other' ? 'other:' + (e.customName||'').toLowerCase().trim() : e.test; }
+function displayName(e) { return e.test === 'other' ? (e.customName || 'Other') : (BIOMARKERS[e.test] ? BIOMARKERS[e.test].name : e.test); }
+function getTestStatus(e) {
+  if (e.test === 'other') return null;
+  const b = BIOMARKERS[e.test];
+  if (!b || b.low === null || b.high === null) return null;
+  const v = parseFloat(e.value);
+  if (v < b.low) return 'Low';
+  if (v > b.high) return 'High';
+  return 'Normal';
+}
+function statusColor(status) {
+  return status === 'Low' ? 'var(--yellow)' : status === 'High' ? 'var(--red)' : status === 'Normal' ? 'var(--green)' : 'var(--muted)';
+}
+
+function addBloodTest() {
+  const test = document.getElementById('btTest').value;
+  const customName = document.getElementById('btCustomName').value.trim();
+  const value = parseFloat(document.getElementById('btValue').value);
+  const unit = document.getElementById('btUnit').value.trim();
+  const date = document.getElementById('btDate').value;
+  if (test === 'other' && !customName) { showToast('Enter the custom test name!', '#e2607a'); return; }
+  if (!date || isNaN(value)) { showToast('Enter date and value!', '#e2607a'); return; }
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    test, customName: test === 'other' ? customName : null,
+    value, unit, date,
+    notes: document.getElementById('btNotes').value || null
+  };
+  state.bloodwork.push(entry);
+  save(); renderBloodwork(); showToast('✓ Result saved!');
+  document.getElementById('btValue').value = '';
+  document.getElementById('btNotes').value = '';
+  document.getElementById('btCustomName').value = '';
+}
+
+function deleteBloodTest(id) {
+  state.bloodwork = state.bloodwork.filter(e => e.id !== id);
+  save(); renderBloodwork(); showToast('Result deleted', '#e8935a');
+}
+
+function renderBloodwork() {
+  const all = state.bloodwork.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const groups = {};
+  all.forEach(e => { const k = groupKey(e); (groups[k] = groups[k] || []).push(e); });
+  const keys = Object.keys(groups);
+
+  // Summary cards (latest reading per test)
+  const summary = document.getElementById('bioSummary');
+  if (summary) {
+    if (!keys.length) {
+      summary.innerHTML = '<div class="empty"><div class="empty-icon">🧪</div>No blood test results yet.</div>';
+    } else {
+      summary.innerHTML = '';
+      keys.forEach(k => {
+        const arr = groups[k];
+        const latest = arr[arr.length-1];
+        const status = getTestStatus(latest);
+        const color = statusColor(status);
+        const el = document.createElement('div');
+        el.className = 'bio-card';
+        el.innerHTML = `<div class="bio-name">${displayName(latest)}</div>
+          <div class="bio-value" style="color:${status ? color : 'var(--text)'}">${latest.value}<span style="font-size:11px;font-weight:400;color:var(--muted)"> ${latest.unit||''}</span></div>
+          ${status ? `<div class="bio-status" style="background:${color}26;color:${color}">${status}</div>` : ''}
+          <div class="bio-date">${new Date(latest.date).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</div>`;
+        summary.appendChild(el);
+      });
+    }
+  }
+
+  // Full history (newest first)
+  const hist = document.getElementById('bioHistory');
+  if (hist) {
+    const histAll = state.bloodwork.slice().sort((a,b) => b.date.localeCompare(a.date));
+    if (!histAll.length) {
+      hist.innerHTML = '<div class="empty"><div class="empty-icon">🧪</div>No results logged yet.</div>';
+    } else {
+      hist.innerHTML = '';
+      histAll.forEach(e => {
+        const status = getTestStatus(e);
+        const color = statusColor(status);
+        const el = document.createElement('div');
+        el.className = 'log-item';
+        el.innerHTML = `<div><div style="font-size:14px;font-weight:600">${displayName(e)}</div>
+            <div style="font-size:11px;color:var(--muted)">${new Date(e.date).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}${e.notes ? ' · '+e.notes : ''}</div></div>
+          <div style="text-align:center">
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;color:${status ? color : 'var(--text)'}">${e.value} ${e.unit||''}</div>
+            ${status ? `<div style="font-size:10px;color:${color}">${status}</div>` : ''}
+          </div>
+          <div class="log-actions"><button class="icon-btn" onclick="deleteBloodTest('${e.id}')" title="Delete">🗑</button></div>`;
+        hist.appendChild(el);
+      });
+    }
+  }
+
+  // Chart selector
+  const sel = document.getElementById('btChartSelect');
+  if (sel) {
+    const prevVal = sel.value;
+    sel.innerHTML = '';
+    keys.forEach(k => {
+      const arr = groups[k];
+      const opt = document.createElement('option');
+      opt.value = k; opt.textContent = displayName(arr[arr.length-1]);
+      sel.appendChild(opt);
+    });
+    if (keys.length) {
+      sel.value = keys.includes(prevVal) ? prevVal : keys[keys.length-1];
+      renderBioChart(sel.value);
+    } else if (bioChart) { bioChart.destroy(); bioChart = null; }
+  }
+}
+
+let bioChart = null;
+async function renderBioChart(key) {
+  if (!key) return;
+  await buildChartJS();
+  const ctx = document.getElementById('bioChart');
+  if (!ctx) return;
+  const entries = state.bloodwork.filter(e => groupKey(e) === key).sort((a,b) => a.date.localeCompare(b.date));
+  if (!entries.length) { if (bioChart) bioChart.destroy(); return; }
+  const labels = entries.map(e => { const d = new Date(e.date); return (d.getMonth()+1)+'/'+d.getDate(); });
+  const data = entries.map(e => parseFloat(e.value));
+  const name = displayName(entries[entries.length-1]);
+  const b = entries[0].test !== 'other' ? BIOMARKERS[entries[0].test] : null;
+
+  if (bioChart) bioChart.destroy();
+  bioChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: name, data,
+          borderColor: '#2bb8d6', backgroundColor: 'rgba(43,184,214,0.10)',
+          borderWidth: 2.5, pointBackgroundColor: '#2bb8d6', pointBorderColor: '#fff',
+          pointBorderWidth: 2, pointRadius: 5, tension: 0.4, fill: true
+        },
+        (b && b.high !== null) ? { label:'Upper ref', data: labels.map(()=>b.high), borderColor:'rgba(226,96,122,0.45)', borderWidth:1.5, borderDash:[6,4], pointRadius:0, fill:false } : null,
+        (b && b.low !== null)  ? { label:'Lower ref', data: labels.map(()=>b.low),  borderColor:'rgba(60,184,120,0.45)', borderWidth:1.5, borderDash:[6,4], pointRadius:0, fill:false } : null
+      ].filter(Boolean)
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 500 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(255,255,255,0.97)', borderColor: 'rgba(139,108,224,0.4)', borderWidth: 1,
+          titleColor: '#6b54d6', bodyColor: '#3a3055',
+          callbacks: { label: c => ` ${c.raw} ${entries[0].unit||''}` }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(139,116,225,0.10)' }, ticks: { color: 'rgba(58,48,85,0.55)', font:{size:11} } },
+        y: { grid: { color: 'rgba(139,116,225,0.10)' }, ticks: { color: 'rgba(58,48,85,0.55)', font:{size:11} }, beginAtZero: false }
+      }
+    }
+  });
+}
+
+function exportBloodworkCSV() {
+  const rows = [['Date','Test','Value','Unit','Status','Notes']];
+  state.bloodwork.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(e => {
+    rows.push([e.date, displayName(e), e.value, e.unit||'', getTestStatus(e)||'', e.notes||'']);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'weightspace-bloodwork.csv'; a.click();
+}
+
+// ============ BODY COMPOSITION (BCA) ============
+const BC_FIELDS = [
+  { id:'bcWeight',        key:'weight',        label:'Weight',                  unit:'kg' },
+  { id:'bcFatMass',       key:'fatMass',        label:'Fat Mass',                unit:'kg' },
+  { id:'bcMuscleMass',    key:'muscleMass',     label:'Muscle Mass',             unit:'kg' },
+  { id:'bcSkeletalMuscle',key:'skeletalMuscle', label:'Skeletal Muscle',         unit:'kg' },
+  { id:'bcBoneMass',      key:'boneMass',       label:'Bone Mass',               unit:'kg' },
+  { id:'bcProteinMass',   key:'proteinMass',    label:'Protein Mass',            unit:'kg' },
+  { id:'bcWater',         key:'water',          label:'Water Weight',            unit:'kg' },
+  { id:'bcBodyFatRate',   key:'bodyFatRate',    label:'Body Fat Rate',           unit:'%' },
+  { id:'bcBmi',           key:'bmi',            label:'BMI',                     unit:'kg/m²' },
+  { id:'bcVisceralFat',   key:'visceralFat',    label:'Visceral Fat Grade',      unit:'' },
+  { id:'bcBmr',           key:'bmr',            label:'Basal Metabolic Rate',    unit:'kcal' },
+  { id:'bcSubFat',        key:'subFat',         label:'Subcutaneous Fat',        unit:'%' },
+  { id:'bcSmi',           key:'smi',            label:'SMI',                     unit:'kg/m²' },
+  { id:'bcBodyAge',       key:'bodyAge',        label:'Body Age',                unit:'' },
+  { id:'bcWhr',           key:'whr',            label:'WHR',                     unit:'' },
+  { id:'bcScore',         key:'score',          label:'ActiveX Body Score',      unit:'/100' },
+  { id:'bcIcw',           key:'icw',            label:'ICW',                     unit:'kg' },
+  { id:'bcEcw',           key:'ecw',            label:'ECW',                     unit:'kg' },
+  { id:'bcTargetWeight',  key:'targetWeight',   label:'Target Weight',           unit:'kg' }
+];
+
+function addBodyComp() {
+  const date = document.getElementById('bcDate').value;
+  if (!date) { showToast('Pick a date!', '#ff5f7e'); return; }
+  const entry = { id: Date.now().toString(36) + Math.random().toString(36).slice(2,6), date };
+  let anyValue = false;
+  BC_FIELDS.forEach(f => {
+    const el = document.getElementById(f.id);
+    const v = el ? parseFloat(el.value) : NaN;
+    if (!isNaN(v)) { entry[f.key] = v; anyValue = true; }
+    if (el) el.value = '';
+  });
+  if (!anyValue) { showToast('Enter at least one measurement!', '#ff5f7e'); return; }
+  state.bodycomp.push(entry);
+  save(); renderBodyComp(); showToast('✓ Body composition saved!');
+}
+
+function deleteBodyComp(id) {
+  state.bodycomp = state.bodycomp.filter(e => e.id !== id);
+  save(); renderBodyComp(); showToast('Reading deleted', '#ff9640');
+}
+
+function renderBodyComp() {
+  const all = state.bodycomp.slice().sort((a,b) => a.date.localeCompare(b.date));
+  const summary = document.getElementById('bcSummary');
+  if (summary) {
+    if (!all.length) {
+      summary.innerHTML = '<div class="empty"><div class="empty-icon">⚖️</div>No body composition readings yet.</div>';
+    } else {
+      const latest = all[all.length-1];
+      summary.innerHTML = '';
+      BC_FIELDS.forEach(f => {
+        if (latest[f.key] === undefined) return;
+        const el = document.createElement('div');
+        el.className = 'bio-card';
+        el.innerHTML = `<div class="bio-name">${f.label}</div>
+          <div class="bio-value">${latest[f.key]}<span style="font-size:11px;font-weight:400;color:var(--muted)"> ${f.unit}</span></div>
+          <div class="bio-date">${new Date(latest.date).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</div>`;
+        summary.appendChild(el);
+      });
+    }
+  }
+
+  const hist = document.getElementById('bcHistory');
+  if (hist) {
+    const histAll = all.slice().reverse();
+    if (!histAll.length) {
+      hist.innerHTML = '<div class="empty"><div class="empty-icon">⚖️</div>No readings logged yet.</div>';
+    } else {
+      hist.innerHTML = '';
+      histAll.forEach(e => {
+        const fields = BC_FIELDS.filter(f => e[f.key] !== undefined);
+        const summaryStr = fields.slice(0,4).map(f => `${f.label}: ${e[f.key]}${f.unit}`).join(' · ');
+        const el = document.createElement('div');
+        el.className = 'log-item';
+        el.innerHTML = `<div><div style="font-size:14px;font-weight:600">${new Date(e.date).toLocaleDateString('en',{month:'short',day:'numeric',year:'numeric'})}</div>
+            <div style="font-size:11px;color:var(--muted)">${summaryStr}${fields.length>4 ? ' …' : ''}</div></div>
+          <div class="log-actions"><button class="icon-btn" onclick="deleteBodyComp('${e.id}')" title="Delete">🗑</button></div>`;
+        hist.appendChild(el);
+      });
+    }
+  }
+}
+
+function exportBodyCompCSV() {
+  const headers = ['Date', ...BC_FIELDS.map(f => f.label + (f.unit?' ('+f.unit+')':''))];
+  const rows = [headers];
+  state.bodycomp.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(e => {
+    rows.push([e.date, ...BC_FIELDS.map(f => e[f.key] !== undefined ? e[f.key] : '')]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'weightspace-bodycomposition.csv'; a.click();
+}
+
+// ============ INSIGHTS ============
+function buildInsights(logs, lost, streak) {
+  const sorted = logs.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const insights = [];
+
+  if (!sorted.length) {
+    insights.push({ icon:'📊', color:'rgba(139,108,224,0.22)', text:'Start logging your weight to unlock personal insights!', sub:'Log your first entry above.' });
+  } else {
+    const cur = parseFloat(sorted[sorted.length-1].weight);
+    // trend
+    if (sorted.length >= 2) {
+      const prev = parseFloat(sorted[sorted.length-2].weight);
+      const diff = cur - prev;
+      if (diff < 0) insights.push({ icon:'📉', color:'rgba(60,184,120,0.16)', text:`You lost ${Math.abs(diff).toFixed(1)} kg since your last entry.`, sub:'Great progress! Keep up the momentum.' });
+      else if (diff > 0) insights.push({ icon:'📈', color:'rgba(226,96,122,0.16)', text:`Weight increased by ${diff.toFixed(1)} kg since last entry.`, sub:"Don't worry — fluctuations are normal. Stay consistent!" });
+      else insights.push({ icon:'⚖️', color:'rgba(217,167,44,0.16)', text:'Your weight stayed the same since last entry.', sub:'Consistency is key — keep tracking!' });
+    }
+    // avg
+    if (sorted.length >= 7) {
+      const last7 = sorted.slice(-7).map(l=>parseFloat(l.weight));
+      const avg = (last7.reduce((a,b)=>a+b)/last7.length).toFixed(1);
+      insights.push({ icon:'📊', color:'rgba(43,184,214,0.18)', text:`Your 7-day average weight is ${avg} kg.`, sub:'A moving average smooths daily fluctuations.' });
+    }
+    // streak
+    if (streak >= 7) insights.push({ icon:'🔥', color:'rgba(217,167,44,0.16)', text:`${streak} day logging streak! You're building a great habit.`, sub:'Consistency is the #1 predictor of success.' });
+    // calories
+    const today = new Date().toISOString().split('T')[0];
+    const todayFoods = state.foods.filter(f=>f.date===today);
+    const cal = todayFoods.reduce((a,f)=>a+f.cal,0);
+    if (cal > 0) {
+      const goal = state.settings.calGoal || 2000;
+      if (cal > goal) insights.push({ icon:'⚠️', color:'rgba(226,96,122,0.16)', text:`You're ${cal-goal} kcal over your daily goal today.`, sub:'Consider lighter meals in the evening.' });
+      else insights.push({ icon:'✅', color:'rgba(60,184,120,0.16)', text:`You have ${goal-cal} kcal remaining today — great tracking!`, sub:'Staying within goal supports steady progress.' });
+    }
+    if (lost >= 1) insights.push({ icon:'🎉', color:'rgba(217,167,44,0.16)', text:`You've lost ${lost.toFixed(1)} kg total. That's amazing!`, sub:`At ${lost.toFixed(1)} kg lost, your health has already improved significantly.` });
+  }
+
+  // Blood work insights
+  if (state.bloodwork && state.bloodwork.length) {
+    const groups = {};
+    state.bloodwork.forEach(e => { const k = groupKey(e); (groups[k] = groups[k] || []).push(e); });
+    Object.values(groups).forEach(arr => {
+      arr.sort((a,b)=>a.date.localeCompare(b.date));
+      const latest = arr[arr.length-1];
+      const status = getTestStatus(latest);
+      if (status === 'Low') insights.push({ icon:'🧬', color:'rgba(217,167,44,0.16)', text:`${displayName(latest)} is low (${latest.value} ${latest.unit||''}).`, sub:'Consider discussing this with your doctor.' });
+      else if (status === 'High') insights.push({ icon:'🧬', color:'rgba(226,96,122,0.16)', text:`${displayName(latest)} is high (${latest.value} ${latest.unit||''}).`, sub:'Consider discussing this with your doctor.' });
+    });
+  }
+
+  const list = document.getElementById('insightList');
+  list.innerHTML = '';
+  insights.forEach(ins => {
+    const el = document.createElement('div');
+    el.className = 'insight-item';
+    el.innerHTML = `<div class="insight-icon" style="background:${ins.color}">${ins.icon}</div>
+      <div><div class="insight-text">${ins.text}</div><div class="insight-sub">${ins.sub}</div></div>`;
+    list.appendChild(el);
+  });
+}
+
+function buildStats(logs) {
+  const panel = document.getElementById('statsPanel');
+  panel.innerHTML = '';
+  const sorted = logs.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  const vals = sorted.map(l=>parseFloat(l.weight));
+  const stats = [
+    { label:'Total Entries', val: logs.length, color:'#6b54d6' },
+    { label:'Highest Weight', val: vals.length ? Math.max(...vals).toFixed(1)+' kg' : '—', color:'#e2607a' },
+    { label:'Lowest Weight', val: vals.length ? Math.min(...vals).toFixed(1)+' kg' : '—', color:'#3cb878' },
+    { label:'Average Weight', val: vals.length ? (vals.reduce((a,b)=>a+b)/vals.length).toFixed(1)+' kg' : '—', color:'#2bb8d6' },
+    { label:'Total Workouts', val: state.workouts.length, color:'#8b6ce0' },
+    { label:'Cal Burned', val: state.workouts.reduce((a,w)=>a+w.calBurned,0)+' kcal', color:'#e8935a' },
+  ];
+  stats.forEach(s => {
+    const el = document.createElement('div');
+    el.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(139,116,225,0.14)';
+    el.innerHTML = `<span style="font-size:13px;color:rgba(58,48,85,0.5)">${s.label}</span>
+      <span style="font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;color:${s.color}">${s.val}</span>`;
+    panel.appendChild(el);
+  });
+}
+
+// ============ SETTINGS ============
+function computeMacros(cur) {
+  const s = state.settings;
+  let bw = cur ? parseFloat(cur.weight) : (s.startWeight ? parseFloat(s.startWeight) : null);
+  const calEl = document.getElementById('targetCal');
+  const pEl = document.getElementById('targetProtein');
+  const fEl = document.getElementById('targetFat');
+  const cEl = document.getElementById('targetCarbs');
+  const basedOn = document.getElementById('macroBasedOn');
+  if (!calEl) return;
+  if (!bw || isNaN(bw)) {
+    calEl.textContent = '—'; pEl.textContent = '—'; fEl.textContent = '—'; cEl.textContent = '—';
+    if (basedOn) basedOn.textContent = 'Add your weight and height to see targets.';
+    window._lastMacroCal = null;
+    return;
+  }
+  const calories = Math.round(bw * 30);
+  const protein = Math.round(bw * 2);
+  const fat = Math.round(bw * 0.7);
+  const carbs = Math.round(bw * 4);
+  calEl.textContent = calories;
+  pEl.textContent = protein;
+  fEl.textContent = fat;
+  cEl.textContent = carbs;
+  if (basedOn) basedOn.textContent = `Based on current weight of ${bw} kg.`;
+  window._lastMacroCal = calories;
+
+  // BMI snapshot in Settings
+  const bmiVal = document.getElementById('setBmiVal');
+  const bmiCat = document.getElementById('setBmiCat');
+  if (bmiVal && bmiCat) {
+    if (s.height && bw) {
+      const h = parseFloat(s.height) / 100;
+      const bmi = (bw / (h*h)).toFixed(1);
+      const b = parseFloat(bmi);
+      let cat='', col='';
+      if (b < 18.5) { cat='Underweight'; col='#2bb8d6'; }
+      else if (b < 25) { cat='Normal Weight'; col='#3cb878'; }
+      else if (b < 30) { cat='Overweight'; col='#d9a72c'; }
+      else { cat='Obese'; col='#e2607a'; }
+      bmiVal.textContent = bmi;
+      bmiCat.textContent = cat;
+      bmiCat.style.color = col;
+    } else {
+      bmiVal.textContent = '—';
+      bmiCat.textContent = 'Enter weight & height to calculate';
+      bmiCat.style.color = 'var(--muted)';
+    }
+  }
+}
+
+function applyMacroCalories() {
+  if (!window._lastMacroCal) { showToast('Log your weight first!', '#e8935a'); return; }
+  document.getElementById('setCalGoal').value = window._lastMacroCal;
+  state.settings.calGoal = window._lastMacroCal;
+  save(); renderAll();
+  showToast('✓ Calorie goal updated to ' + window._lastMacroCal + ' kcal!');
+}
+
+function loadSettings() {
+  const s = state.settings;
+  ['Name','Age','Height','GoalWeight','StartWeight','CalGoal'].forEach(k => {
+    const el = document.getElementById('set'+k);
+    if (el && s[k.toLowerCase()] !== undefined) el.value = s[k.toLowerCase()] || '';
+  });
+  const gEl = document.getElementById('setGender'); if (gEl) gEl.value = s.gender || '';
+  const wEl = document.getElementById('setWeeklyGoal'); if (wEl) wEl.value = s.weeklyGoal || '0.5';
+  const aEl = document.getElementById('setActivity'); if (aEl) aEl.value = s.activity || 'moderate';
+}
+
+function saveSettings() {
+  state.settings = {
+    name: document.getElementById('setName').value,
+    age: document.getElementById('setAge').value,
+    height: parseFloat(document.getElementById('setHeight').value) || 170,
+    gender: document.getElementById('setGender').value,
+    startWeight: parseFloat(document.getElementById('setStartWeight').value) || null,
+    goalWeight: parseFloat(document.getElementById('setGoalWeight').value) || null,
+    calGoal: parseInt(document.getElementById('setCalGoal').value) || 2000,
+    weeklyGoal: document.getElementById('setWeeklyGoal').value,
+    activity: document.getElementById('setActivity').value,
+    unit: document.getElementById('setUnit').value
+  };
+  save(); renderAll(); showToast('✓ Settings saved!');
+  const chip = document.getElementById('navUserName');
+  if (chip && state.settings.name) chip.textContent = state.settings.name;
+}
+
+// ============ MODAL ============
+function openModal() {
+  document.getElementById('mDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+function quickSave() {
+  const date = document.getElementById('mDate').value;
+  const weight = parseFloat(document.getElementById('mWeight').value);
+  if (!date || isNaN(weight)) { showToast('Enter weight!', '#e2607a'); return; }
+  const entry = { date, weight, mood: document.getElementById('mMood').value||null, fat: document.getElementById('mFat').value||null };
+  const idx = state.logs.findIndex(l=>l.date===date);
+  if (idx>=0) state.logs[idx]={...state.logs[idx],...entry}; else state.logs.push(entry);
+  save(); renderAll(); closeModal(); showToast('✓ Weight logged!');
+}
+document.getElementById('modal').addEventListener('click', e => { if(e.target===document.getElementById('modal')) closeModal(); });
+
+// ============ QUICK ADD MENU ============
+function toggleAddMenu() {
+  document.getElementById('addMenu').classList.toggle('open');
+  document.getElementById('addMenuMobile').classList.toggle('open');
+}
+function closeAddMenu() {
+  document.getElementById('addMenu').classList.remove('open');
+  document.getElementById('addMenuMobile').classList.remove('open');
+}
+document.addEventListener('click', e => {
+  const wrap = document.querySelector('.add-wrap');
+  const fab = document.querySelector('.fab-wrap');
+  if (wrap && !wrap.contains(e.target) && fab && !fab.contains(e.target)) closeAddMenu();
+});
+
+function goToHealthForm(which) {
+  switchTab('health');
+  setTimeout(() => {
+    const id = which === 'bt' ? 'btFormCard' : 'bcFormCard';
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 80);
+}
+
+// ============ DAILY UPDATE MODAL ============
+function openDailyModal() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('dDate').value = today;
+  const existing = state.logs.find(l => l.date === today);
+  document.getElementById('dWeight').value = existing ? existing.weight : '';
+  document.getElementById('dFat').value = existing && existing.fat ? existing.fat : '';
+  document.getElementById('dMood').value = existing && existing.mood ? existing.mood : '';
+  document.getElementById('dWater').value = state.water || '';
+  document.getElementById('dCalories').value = '';
+  document.getElementById('dNotes').value = existing && existing.notes ? existing.notes : '';
+  document.getElementById('dailyModal').classList.add('open');
+}
+function closeDailyModal() { document.getElementById('dailyModal').classList.remove('open'); }
+document.getElementById('dailyModal').addEventListener('click', e => { if(e.target===document.getElementById('dailyModal')) closeDailyModal(); });
+
+function saveDailyUpdate() {
+  const date = document.getElementById('dDate').value;
+  if (!date) { showToast('Pick a date!', '#e2607a'); return; }
+  const weight = parseFloat(document.getElementById('dWeight').value);
+  const fat = document.getElementById('dFat').value;
+  const mood = document.getElementById('dMood').value;
+  const notes = document.getElementById('dNotes').value;
+  const water = parseInt(document.getElementById('dWater').value);
+  const calories = parseFloat(document.getElementById('dCalories').value);
+
+  let savedSomething = false;
+
+  if (!isNaN(weight)) {
+    const entry = { date, weight, mood: mood || null, fat: fat || null, notes: notes || null };
+    const idx = state.logs.findIndex(l => l.date === date);
+    if (idx >= 0) state.logs[idx] = { ...state.logs[idx], ...entry }; else state.logs.push(entry);
+    savedSomething = true;
+  }
+  if (!isNaN(water)) {
+    state.water = Math.max(0, Math.min(8, water));
+    savedSomething = true;
+  }
+  if (!isNaN(calories)) {
+    state.foods.push({ date, name: 'Daily Update (quick log)', cal: calories, protein:0, carbs:0, fat:0, fiber:0 });
+    savedSomething = true;
+  }
+
+  if (!savedSomething) { showToast('Enter at least one value!', '#e2607a'); return; }
+
+  save(); renderAll(); buildWaterCups(); closeDailyModal();
+  showToast('✓ Daily update saved!');
+}
+
+// ============ TOAST ============
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color ? `rgba(${hexToRgb(color)},0.15)` : 'rgba(60,184,120,0.16)';
+  t.style.borderColor = color ? `rgba(${hexToRgb(color)},0.3)` : 'rgba(60,184,120,0.3)';
+  t.style.color = color || 'var(--green)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+function hexToRgb(h) {
+  const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h);
+  return r ? `${parseInt(r[1],16)},${parseInt(r[2],16)},${parseInt(r[3],16)}` : '34,209,138';
+}
+
+// ============ CSV EXPORT ============
+function exportCSV() {
+  const rows = [['Date','Weight(kg)','Fat%','Muscle(kg)','Waist(cm)','Chest(cm)','Hips(cm)','Mood','Notes']];
+  state.logs.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(l => {
+    rows.push([l.date,l.weight,l.fat||'',l.muscle||'',l.waist||'',l.chest||'',l.hips||'',l.mood||'',l.notes||'']);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'weightspace-data.csv'; a.click();
+}
+
+function clearData() {
+  if (!confirm('Clear ALL data? This cannot be undone.')) return;
+  state = { logs:[], foods:[], workouts:[], settings: state.settings, water:0, chartRange:7 };
+  save(); renderAll(); showToast('Data cleared', '#e8935a');
+}
+
+// ============ TABS ============
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab, .bn-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.querySelectorAll('.nav-tab, .bn-item').forEach(btn => {
+    const oc = btn.getAttribute('onclick') || '';
+    if (oc.includes(`switchTab('${tab}')`)) btn.classList.add('active');
+  });
+  // Re-render relevant charts
+  if (tab === 'dashboard') { renderChart(); }
+  if (tab === 'workout') { renderWorkoutChart(); }
+  if (tab === 'insights') { renderMeasureChart(); }
+  if (tab === 'health') { renderBloodwork(); renderBodyComp(); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============ RENDER ALL ============
+function renderAll() {
+  updateDashboard();
+  renderLogList();
+  renderNutrition();
+  renderWorkouts();
+  buildWaterCups();
+  renderChart();
+}
+
+// ============ INIT ============
+window.addEventListener('load', async () => {
+  // Date defaults work regardless of auth state
+  document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('btDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('bcDate').value = new Date().toISOString().split('T')[0];
+
+  // Try to restore an existing session; otherwise show the login screen
+  const restored = checkSession();
+  if (!restored) {
+    document.getElementById('authOverlay').style.display = 'flex';
+    document.getElementById('appRoot').style.display = 'none';
+  }
+});
+</script>
+</body>
+</html>
